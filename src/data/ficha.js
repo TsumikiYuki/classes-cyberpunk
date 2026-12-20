@@ -17,6 +17,8 @@ export const PERICIAS = [
   // Perícias novas da campanha (marcadas com novo: true aparecem com a etiqueta "novo").
   { id: 'arrombamento', nome: 'Arrombamento', atr: 'for', novo: true, desc: 'Forçar porta, grade e cadeado na marra.' },
   { id: 'cromo', nome: 'Resistência de Cromo', atr: 'for', novo: true, desc: 'Aguentar sobrecarga de implante e choque de black ice.' },
+  { id: 'carga', nome: 'Carga e Arrasto', atr: 'for', novo: true, desc: 'Carregar e arrastar peso: corpo, caixa, moto caída.' },
+  { id: 'briga', nome: 'Briga de Rua', atr: 'for', novo: true, desc: 'Agarrar, derrubar e se soltar.' },
   { id: 'acrobacia', nome: 'Acrobacia', atr: 'des' },
   { id: 'furtividade', nome: 'Furtividade', atr: 'des' },
   { id: 'prestidigitacao', nome: 'Prestidigitação', atr: 'des' },
