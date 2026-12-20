@@ -21,7 +21,7 @@ export function fichaNova(dados = {}) {
     armadura: 'jaqueta', escudo: false, bonusCA: 0,
     armas: ['pistola-p'],
     bonusIniciativa: 0, ajustePV: 0, pvMaxManual: null, pvAtual: null, humanidadePerdida: 0,
-    notas: '', editados: {},
+    notas: '', editados: {}, subclasse: '',
     cromo: [], eb: 0, inventario: [], municao: {}, contatos: [],
     condicoes: [], exaustao: 0, morte: { ok: 0, falha: 0 },
     ...dados,
@@ -45,6 +45,50 @@ export function tabelaClasse(classe) {
   })
   const toc = s.toc.map((x) => ({ ...x, n: norm(x.titulo) }))
   return (cacheTabela[classe] = { linhas, toc })
+}
+
+// ---------- subclasse (Especialização, Cena, Estilo de Run...) ----------
+// No manual cada classe tem a característica "X" que escolhe a subclasse, e as seções "X: Nome" no fim,
+// com as características dela (Protetor, Cliente...) na ordem em que chegam.
+export function subclasses(classe) {
+  const { toc } = tabelaClasse(classe)
+  let campo = null
+  const opcoes = []
+  for (const t of toc) {
+    const tit = t.titulo.replace(/\s+/g, ' ').trim()
+    const m = t.nivel === 3 && tit.match(/^(.+?):\s*(.+)$/)
+    if (m) { campo = m[1]; opcoes.push({ id: t.id, nome: m[2], feitos: [] }); continue }
+    if (t.nivel === 3) { if (opcoes.length) break; continue }
+    if (opcoes.length) opcoes[opcoes.length - 1].feitos.push({ id: t.id, nome: t.titulo.replace(/\s+/g, ' ').trim() })
+  }
+  if (!campo) return null
+  const nivelEscolha = tabelaClasse(classe).linhas.find((l) => l.caracs.includes(campo))?.nivel ?? 3
+  return { campo, opcoes, nivelEscolha }
+}
+
+// "Característica da Especialização", e também nomes curtos: "do Estilo" (Estilo de Run), "da Especialidade"
+const ehDaSub = (x, campo) => {
+  if (x === campo) return true
+  const m = x.match(/^Característica d[aoe]s? (.+)$/i)
+  return !!m && norm(campo).startsWith(norm(m[1]))
+}
+
+// O que muda ao passar pro nível n (características, proficiência, colunas da tabela)
+export function ganhosDoNivel(f, n) {
+  const tab = tabelaClasse(f.classe)
+  const linha = tab.linhas.find((l) => l.nivel === n)
+  const antes = tab.linhas.find((l) => l.nivel === n - 1)
+  if (!linha) return null
+  const sub = subclasses(f.classe)
+  const asi = linha.caracs.some((x) => /Incremento no Valor/i.test(x))
+  const escolheSub = !!sub && linha.caracs.includes(sub.campo)
+  const caracs = linha.caracs.filter((x) => !/Incremento no Valor/i.test(x)).map((x) => {
+    if (sub && ehDaSub(x, sub.campo)) return { nome: x, daSub: true }
+    return { nome: x, link: linkCarac(x, tab.toc, f.classe) }
+  })
+  const extras = linha.extras.filter((e, i) => !antes || antes.extras[i]?.valor !== e.valor)
+    .map((e, i) => ({ ...e, antes: antes?.extras.find((a) => a.nome === e.nome)?.valor }))
+  return { linha, asi, escolheSub, sub, caracs, extras, prof: proficiencia(n), profAntes: proficiencia(n - 1) }
 }
 
 function linkCarac(nome, toc, classe) {
@@ -177,14 +221,25 @@ export function calcular(f) {
   // características da classe até o nível
   const vistas = new Set()
   const caracs = []
+  const sub = subclasses(f.classe)
+  const minhaSub = sub && sub.opcoes.find((o) => o.nome === f.subclasse)
+  let iSub = 0
   for (const l of linhasAte) for (const x of l.caracs) {
     if (/Incremento no Valor/i.test(x)) continue
+    if (sub && ehDaSub(x, sub.campo)) {
+      // característica da subclasse: mostra o nome de verdade (Protetor, Cliente...) se já escolheu
+      const feito = minhaSub?.feitos[iSub++]
+      const nome = minhaSub ? (x === sub.campo ? `${sub.campo}: ${minhaSub.nome}` + (feito ? ` (${feito.nome})` : '') : feito ? feito.nome : x) : x
+      caracs.push({ chave: x + l.nivel, nome, nivel: l.nivel, link: minhaSub ? `/${f.classe}?ir=${(feito || minhaSub).id}` : linkCarac(sub.campo, tab.toc, f.classe) })
+      continue
+    }
     const chave = x.replace(/\s*\(.*\)\s*$/, '')
     if (vistas.has(chave)) { const i = caracs.findIndex((k) => k.chave === chave); caracs[i] = { ...caracs[i], nome: x }; continue }
     vistas.add(chave)
     caracs.push({ chave, nome: x, nivel: l.nivel, link: linkCarac(x, tab.toc, f.classe) })
   }
   const extras = (tab.linhas.find((l) => l.nivel === nivel) || tab.linhas[0]).extras
+  if (sub && nivel >= sub.nivelEscolha && !minhaSub) avisos.push(`Escolha a sua ${sub.campo.toLowerCase()} (nível ${sub.nivelEscolha}).`)
 
   const humanidadeMax = r.semHumanidade ? null : valores.sab * 5
   const implantes = Math.max(2, prof + m.con)
@@ -200,7 +255,7 @@ export function calcular(f) {
     asiTotal, asiUsado, salv, pericias, percepcao,
     pvMax, pvCalc, transferir, dadosVida: `${nivel}d${c.dado}`, ca, caOrigem, armadura: arm, desloc,
     iniciativa: m.des + (r.iniciativa || 0) + (Number(f.bonusIniciativa) || 0),
-    armas, caracs, extras, traco, humanidadeMax, humanidadeAtual, perdaCromo, multCromo, implantes, avisos,
+    armas, caracs, extras, sub, minhaSub, traco, humanidadeMax, humanidadeAtual, perdaCromo, multCromo, implantes, avisos,
     cdBrilho: 8 + prof + m.con,
   }
 }

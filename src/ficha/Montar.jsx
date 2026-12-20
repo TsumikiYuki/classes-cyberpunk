@@ -204,7 +204,7 @@ export default function Montar({ f, calc, set, fundo, fundo2, setFundo }) {
   const c = CLASSES_FICHA[f.classe]
   const transferir = f.modo === 'transferir'
 
-  const trocarClasse = (id) => set({ classe: id, periciasClasse: [], especialistas: [] })
+  const trocarClasse = (id) => set({ classe: id, periciasClasse: [], especialistas: [], subclasse: '' })
   const trocarRaca = (id) => set({ raca: id, vagasRaca: [], escolhaRaca: '', periciasRaca: [] })
 
   // ---- atributos ----
@@ -314,6 +314,17 @@ export default function Montar({ f, calc, set, fundo, fundo2, setFundo }) {
             />
           </div>
         </div>
+
+        {calc.sub && f.nivel >= calc.sub.nivelEscolha && (
+          <div className="fc-raca-op">
+            <Campo rotulo={calc.sub.campo}>
+              <select className={'fc-sel' + (f.subclasse ? '' : ' falta')} value={f.subclasse || ''} onChange={(e) => set({ subclasse: e.target.value })}>
+                <option value="">Escolha…</option>
+                {calc.sub.opcoes.map((o) => <option key={o.id} value={o.nome}>{o.nome}</option>)}
+              </select>
+            </Campo>
+          </div>
+        )}
 
         {((!transferir && r.asi.vagas.length > 0) || r.escolha) && (
           <div className="fc-raca-op">

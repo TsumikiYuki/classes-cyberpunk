@@ -7,11 +7,13 @@ import { calcular } from '../ficha/calculo.js'
 import { lerFundo, salvarFundo, apagarFundo } from '../ficha/fundos.js'
 import Montar from '../ficha/Montar.jsx'
 import Folha from '../ficha/Folha.jsx'
+import SubirNivel from '../ficha/SubirNivel.jsx'
 import '../ficha/ficha.css'
 
 export default function Ficha() {
   const { lista, atual, alterar, escolher, adicionar, apagar, cheio } = useFichas()
   const [vista, setVista] = useState('montar')
+  const [subindo, setSubindo] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
   const arquivo = useRef(null)
   const imagem1 = useRef(null)
@@ -125,6 +127,7 @@ export default function Ficha() {
             ))}
           </select>
           <div className="fc-botoes">
+            <button type="button" className="sobe" disabled={atual.nivel >= 20} onClick={() => setSubindo(true)}>▲ Subir de nível</button>
             <button type="button" onClick={() => adicionar({})}>+ Nova</button>
             <button type="button" onClick={() => { const id = adicionar({ ...atual, nome: (atual.nome || 'Ficha') + ' (cópia)' }); copiarFundos(id) }}>Duplicar</button>
             <button type="button" className="destaque" disabled={!!exportando} onClick={() => setExportando('png')}>
@@ -166,6 +169,8 @@ export default function Ficha() {
           <Folha f={atual} calc={calc} set={alterar} fundo={fundo} fundo2={fundo2} />
         </div>
       </div>
+
+      {subindo && <SubirNivel f={atual} calc={calc} set={alterar} fechar={() => setSubindo(false)} />}
 
       {exportando && (
         <div className="fc-export" aria-hidden="true">
