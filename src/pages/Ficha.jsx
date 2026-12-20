@@ -1,0 +1,86 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { porId } from '../data/index.js'
+import { useFichas } from '../ficha/guardar.js'
+import { calcular } from '../ficha/calculo.js'
+import Montar from '../ficha/Montar.jsx'
+import Folha from '../ficha/Folha.jsx'
+import '../ficha/ficha.css'
+
+export default function Ficha() {
+  const { lista, atual, alterar, escolher, adicionar, apagar } = useFichas()
+  const [vista, setVista] = useState('montar')
+  const [confirmar, setConfirmar] = useState(false)
+  const arquivo = useRef(null)
+  const calc = useMemo(() => calcular(atual), [atual])
+
+  useEffect(() => {
+    document.title = 'Criador de ficha · Cyberpunk RED → D&D 5e'
+    window.scrollTo(0, 0)
+  }, [])
+  useEffect(() => setConfirmar(false), [atual.id])
+
+  const exportar = () => {
+    const blob = new Blob([JSON.stringify(atual, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = (atual.nome || 'ficha').replace(/[^\w\-À-ÿ ]/g, '').trim().replace(/\s+/g, '-') + '.json'
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+  const importar = (e) => {
+    const arq = e.target.files[0]
+    if (!arq) return
+    arq.text().then((t) => {
+      try { adicionar(JSON.parse(t)) } catch { /* arquivo inválido: ignora */ }
+    })
+    e.target.value = ''
+  }
+
+  return (
+    <div className="fc-pagina" style={{ '--cor': porId[atual.classe].cor }}>
+      <header className="fc-topo">
+        <div>
+          <div className="sobretitulo">// Ferramenta</div>
+          <h1>Criador de ficha</h1>
+          <p className="fc-lede">Escolha classe, raça e atributos: o resto a ficha calcula sozinha. Tudo fica salvo neste navegador.</p>
+        </div>
+        <div className="fc-arquivos">
+          <select className="fc-sel" value={atual.id} onChange={(e) => escolher(e.target.value)} aria-label="Ficha aberta">
+            {lista.map((x) => (
+              <option key={x.id} value={x.id}>{x.nome || 'Sem nome'} · {porId[x.classe].titulo} {x.nivel}</option>
+            ))}
+          </select>
+          <div className="fc-botoes">
+            <button type="button" onClick={() => adicionar({})}>+ Nova</button>
+            <button type="button" onClick={() => adicionar({ ...atual, nome: (atual.nome || 'Ficha') + ' (cópia)' })}>Duplicar</button>
+            <button type="button" onClick={exportar}>Exportar</button>
+            <button type="button" onClick={() => arquivo.current.click()}>Importar</button>
+            <button type="button" onClick={() => window.print()}>Imprimir</button>
+            <button
+              type="button" className={'perigo' + (confirmar ? ' armado' : '')}
+              onClick={() => (confirmar ? (apagar(), setConfirmar(false)) : setConfirmar(true))}
+              onBlur={() => setConfirmar(false)}
+            >
+              {confirmar ? 'Apagar mesmo?' : 'Apagar'}
+            </button>
+            <input ref={arquivo} type="file" accept=".json,application/json" hidden onChange={importar} />
+          </div>
+        </div>
+      </header>
+
+      <div className="fc-trocar" role="tablist">
+        <button type="button" role="tab" aria-selected={vista === 'montar'} className={vista === 'montar' ? 'on' : ''} onClick={() => setVista('montar')}>Montar</button>
+        <button type="button" role="tab" aria-selected={vista === 'ficha'} className={vista === 'ficha' ? 'on' : ''} onClick={() => setVista('ficha')}>
+          Ficha {calc.avisos.length > 0 && <i>{calc.avisos.length}</i>}
+        </button>
+      </div>
+
+      <div className={'fc-corpo vista-' + vista}>
+        <Montar f={atual} calc={calc} set={alterar} />
+        <div className="fc-folha-col">
+          <Folha f={atual} calc={calc} set={alterar} />
+        </div>
+      </div>
+    </div>
+  )
+}

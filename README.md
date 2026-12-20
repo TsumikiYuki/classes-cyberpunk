@@ -8,6 +8,14 @@ Dê dois cliques em **ABRA-O-SITE.html** (ou abra `docs/index.html`). Não preci
 ## Buscar
 `Ctrl K` ou `/` em qualquer página. A busca ignora acentos e acha raças, características, programas, invenções e linhas de tabela.
 
+## Criador de ficha
+Página `#/ficha` (menu lateral → Ferramentas). Calcula PV, CA, iniciativa, proficiência,
+resistências, perícias, ataques, Humanidade e limite de implantes. As fichas ficam salvas
+no navegador; Exportar/Importar gera um `.json`.
+Regras usadas: `src/data/ficha.js` (raças, perícias, proficiências das classes, armaduras e armas).
+Pra criar uma perícia nova é só adicionar uma linha em `PERICIAS`. As características e colunas
+extras de cada nível vêm direto da tabela da classe no manual.
+
 ## Mudar o texto
 O texto vem do .docx. Se o documento mudar:
 1. `pandoc documento.docx -t html5 --extract-media=midia -o doc.html`

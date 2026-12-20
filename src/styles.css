@@ -243,3 +243,9 @@ kbd {
   .texto td:first-child { white-space: normal; }
   .topo-busca kbd { display: none; }
 }
+
+/* atalhos pro criador de ficha */
+.lateral-ficha { --cor: #2fe39a; }
+.atalho-ficha { border-color: #2fe39a55; }
+.atalho-ficha:hover { border-color: #2fe39a; }
+.atalho-ficha .seta { color: #2fe39a; }

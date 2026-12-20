@@ -26,6 +26,11 @@ export default function Inicio({ abrirBusca }) {
               <span className="seta">→</span>
             </Link>
           ))}
+          <Link to="/ficha" className="atalho atalho-ficha">
+            <small>Calcula PV, CA, perícias e ataques</small>
+            <strong>Criador de ficha</strong>
+            <span className="seta">→</span>
+          </Link>
           <button className="atalho atalho-busca" onClick={abrirBusca}>
             <small>Ctrl K ou /</small>
             <strong>Buscar no manual</strong>

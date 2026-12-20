@@ -12,6 +12,13 @@ export default function Lateral() {
         ))}
       </div>
       <div className="lateral-grupo">
+        <div className="lateral-rotulo">// Ferramentas</div>
+        <NavLink to="/ficha" className="lateral-link lateral-ficha">
+          <i className="pino" />
+          Criador de ficha
+        </NavLink>
+      </div>
+      <div className="lateral-grupo">
         <div className="lateral-rotulo">// Classes</div>
         {classes.map((c) => (
           <NavLink key={c.id} to={'/' + c.id} className="lateral-link" style={{ '--cor': c.cor }}>

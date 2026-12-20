@@ -1,0 +1,378 @@
+import { classes } from '../data/index.js'
+import {
+  ATRIBUTOS, NOME_ATR, PERICIAS, PERICIA, RACAS, CLASSES_FICHA, ARMADURAS, ARMAS,
+  CONJUNTO_PADRAO, CUSTO_PONTOS, NOME_ARM, mod, sinal,
+} from '../data/ficha.js'
+import { custoCompra } from './calculo.js'
+
+function Bloco({ n, titulo, extra, children }) {
+  return (
+    <section className="fc-bloco">
+      <header className="fc-bloco-cab">
+        <span className="fc-bloco-n">{String(n).padStart(2, '0')}</span>
+        <h2>{titulo}</h2>
+        {extra && <span className="fc-bloco-extra">{extra}</span>}
+      </header>
+      {children}
+    </section>
+  )
+}
+
+function Campo({ rotulo, children, largo }) {
+  return (
+    <label className={'fc-campo' + (largo ? ' largo' : '')}>
+      <span>{rotulo}</span>
+      {children}
+    </label>
+  )
+}
+
+// Lista de chips pra escolher N perícias de uma lista.
+function Escolha({ titulo, qtd, de, valor, onChange, ocupadas, opcional }) {
+  const cheio = valor.length >= qtd
+  const alternar = (id) => onChange(valor.includes(id) ? valor.filter((x) => x !== id) : cheio ? valor : [...valor, id])
+  return (
+    <div className="fc-escolha">
+      <div className="fc-escolha-cab">
+        <strong>{titulo}</strong>
+        <span className={valor.length === qtd ? 'ok' : opcional ? '' : 'falta'}>
+          {valor.length}/{qtd}{opcional ? ' · opcional' : ''}
+        </span>
+      </div>
+      <div className="fc-chips">
+        {de.map((id) => {
+          const marcado = valor.includes(id)
+          const ocupado = !marcado && ocupadas.includes(id)
+          return (
+            <button
+              key={id} type="button"
+              className={'fc-chip' + (marcado ? ' on' : '')}
+              disabled={ocupado || (!marcado && cheio)}
+              title={ocupado ? 'Você já tem essa perícia por outra fonte' : ''}
+              onClick={() => alternar(id)}
+            >
+              {PERICIA[id].nome}
+              <small>{NOME_ATR[PERICIA[id].atr].slice(0, 3).toUpperCase()}</small>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function Passo({ valor, onMenos, onMais, podeMenos = true, podeMais = true }) {
+  return (
+    <div className="fc-passo">
+      <button type="button" onClick={onMenos} disabled={!podeMenos} aria-label="Diminuir">−</button>
+      <output>{valor}</output>
+      <button type="button" onClick={onMais} disabled={!podeMais} aria-label="Aumentar">+</button>
+    </div>
+  )
+}
+
+const rolar4d6 = () => {
+  const d = Array.from({ length: 4 }, () => 1 + Math.floor(Math.random() * 6)).sort((a, b) => a - b)
+  return d[1] + d[2] + d[3]
+}
+
+export default function Montar({ f, calc, set }) {
+  const r = calc.raca
+  const c = CLASSES_FICHA[f.classe]
+
+  const trocarClasse = (id) => set({ classe: id, periciasClasse: [], especialistas: [] })
+  const trocarRaca = (id) => set({ raca: id, vagasRaca: [], escolhaRaca: '', periciasRaca: [] })
+
+  // ---- atributos ----
+  const gasto = custoCompra(f.base)
+  const usadosPadrao = Object.values(f.padrao).filter((v) => v != null)
+
+  const controleBase = (a) => {
+    if (f.metodo === 'compra') {
+      const v = f.base[a]
+      const custoProx = (CUSTO_PONTOS[v + 1] ?? 99) - CUSTO_PONTOS[v]
+      return (
+        <Passo
+          valor={v}
+          podeMenos={v > 8} podeMais={v < 15 && gasto + custoProx <= 27}
+          onMenos={() => set({ base: { ...f.base, [a]: v - 1 } })}
+          onMais={() => set({ base: { ...f.base, [a]: v + 1 } })}
+        />
+      )
+    }
+    if (f.metodo === 'padrao') {
+      const v = f.padrao[a]
+      const livres = CONJUNTO_PADRAO.filter((x, i) => {
+        const jaUsados = usadosPadrao.filter((u) => u === x).length
+        const noConjunto = CONJUNTO_PADRAO.slice(0, i + 1).filter((u) => u === x).length
+        return x === v || jaUsados < noConjunto
+      })
+      return (
+        <select className="fc-sel-mini" value={v ?? ''} onChange={(e) => set({ padrao: { ...f.padrao, [a]: e.target.value ? Number(e.target.value) : null } })}>
+          <option value="">—</option>
+          {[...new Set(livres)].map((x) => <option key={x} value={x}>{x}</option>)}
+        </select>
+      )
+    }
+    return (
+      <input
+        className="fc-num" type="number" min="1" max="20" value={f.base[a]}
+        onChange={(e) => set({ base: { ...f.base, [a]: Math.max(1, Math.min(20, Number(e.target.value) || 1)) } })}
+      />
+    )
+  }
+
+  // ---- perícias: quem já tem por outra fonte ----
+  const fixas = c.pericias.fixas || []
+  const de = (excluir) => [...fixas, ...f.periciasClasse, ...f.periciasRaca, ...f.periciasAntecedente].filter((x) => !excluir.includes(x))
+  const proficientes = [...new Set([...fixas, ...f.periciasClasse, ...f.periciasRaca, ...f.periciasAntecedente])]
+
+  return (
+    <div className="fc-montar">
+      <Bloco n={1} titulo="Identidade">
+        <div className="fc-campos">
+          <Campo rotulo="Nome do personagem" largo>
+            <input value={f.nome} placeholder="Ex.: Abrobra" onChange={(e) => set({ nome: e.target.value })} />
+          </Campo>
+          <Campo rotulo="Jogador">
+            <input value={f.jogador} onChange={(e) => set({ jogador: e.target.value })} />
+          </Campo>
+          <Campo rotulo="Antecedente">
+            <input value={f.antecedente} placeholder="Bairro, gangue, corporação…" onChange={(e) => set({ antecedente: e.target.value })} />
+          </Campo>
+        </div>
+
+        <div className="fc-sub">Classe</div>
+        <div className="fc-classes">
+          {classes.map((k) => (
+            <button
+              key={k.id} type="button" style={{ '--cor': k.cor }}
+              className={'fc-classe' + (f.classe === k.id ? ' on' : '')}
+              onClick={() => trocarClasse(k.id)}
+            >
+              <strong>{k.titulo}</strong>
+              <small>{k.meta.dado}</small>
+            </button>
+          ))}
+        </div>
+
+        <div className="fc-linha">
+          <div className="fc-linha-item">
+            <div className="fc-sub">Raça</div>
+            <select className="fc-sel" value={f.raca} onChange={(e) => trocarRaca(e.target.value)}>
+              {RACAS.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+            </select>
+          </div>
+          <div className="fc-linha-item">
+            <div className="fc-sub">Nível</div>
+            <Passo
+              valor={f.nivel} podeMenos={f.nivel > 1} podeMais={f.nivel < 20}
+              onMenos={() => set({ nivel: f.nivel - 1 })} onMais={() => set({ nivel: f.nivel + 1 })}
+            />
+          </div>
+        </div>
+
+        {(r.asi.vagas.length > 0 || r.escolha) && (
+          <div className="fc-raca-op">
+            {r.asi.vagas.map((vaga, i) => {
+              const outros = [...Object.keys(r.asi.fixo), ...f.vagasRaca.filter((_, j) => j !== i)]
+              const opcoes = (vaga.de || ATRIBUTOS.map((a) => a.id)).filter((a) => !outros.includes(a))
+              return (
+                <Campo key={i} rotulo={`Bônus racial +${vaga.valor}`}>
+                  <select
+                    className={'fc-sel' + (f.vagasRaca[i] ? '' : ' falta')}
+                    value={f.vagasRaca[i] || ''}
+                    onChange={(e) => { const v = [...f.vagasRaca]; v[i] = e.target.value; set({ vagasRaca: v }) }}
+                  >
+                    <option value="">Escolha…</option>
+                    {opcoes.map((a) => <option key={a} value={a}>{NOME_ATR[a]}</option>)}
+                  </select>
+                </Campo>
+              )
+            })}
+            {r.escolha && (
+              <Campo rotulo={r.escolha.rotulo} largo>
+                <select className={'fc-sel' + (f.escolhaRaca ? '' : ' falta')} value={f.escolhaRaca} onChange={(e) => set({ escolhaRaca: e.target.value })}>
+                  <option value="">Escolha…</option>
+                  {r.escolha.opcoes.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
+                </select>
+              </Campo>
+            )}
+          </div>
+        )}
+      </Bloco>
+
+      <Bloco
+        n={2} titulo="Atributos"
+        extra={f.metodo === 'compra' ? <span className={gasto === 27 ? 'ok' : gasto > 27 ? 'falta' : ''}>{27 - gasto} pontos sobrando</span> : null}
+      >
+        <div className="fc-abas">
+          {[['compra', 'Compra de pontos'], ['padrao', 'Conjunto padrão'], ['livre', 'Rolado / livre']].map(([id, nome]) => (
+            <button key={id} type="button" className={f.metodo === id ? 'on' : ''} onClick={() => set({ metodo: id })}>{nome}</button>
+          ))}
+          {f.metodo === 'livre' && (
+            <button
+              type="button" className="fc-rolar"
+              onClick={() => set({ base: Object.fromEntries(ATRIBUTOS.map((a) => [a.id, rolar4d6()])) })}
+            >
+              ⚄ Rolar 4d6
+            </button>
+          )}
+        </div>
+        <table className="fc-atr">
+          <thead>
+            <tr><th>Atributo</th><th>Base</th><th>Raça</th><th title="Incremento no Valor de Habilidade">Nível</th><th>Total</th><th>Mod</th></tr>
+          </thead>
+          <tbody>
+            {ATRIBUTOS.map((a) => {
+              const inc = f.incrementos[a.id] || 0
+              return (
+                <tr key={a.id} className={c.salv.includes(a.id) ? 'salv' : ''}>
+                  <th>
+                    {a.nome}
+                    {c.salv.includes(a.id) && <i title="Resistência da classe">◆</i>}
+                  </th>
+                  <td>{controleBase(a.id)}</td>
+                  <td className="fc-atr-raca">{calc.bonusRaca[a.id] ? '+' + calc.bonusRaca[a.id] : '—'}</td>
+                  <td>
+                    {calc.asiTotal > 0 ? (
+                      <Passo
+                        valor={inc ? '+' + inc : '0'}
+                        podeMenos={inc > 0} podeMais={calc.asiUsado < calc.asiTotal && calc.valores[a.id] < 20}
+                        onMenos={() => set({ incrementos: { ...f.incrementos, [a.id]: inc - 1 } })}
+                        onMais={() => set({ incrementos: { ...f.incrementos, [a.id]: inc + 1 } })}
+                      />
+                    ) : <span className="fc-mudo">—</span>}
+                  </td>
+                  <td className="fc-atr-total">{calc.valores[a.id]}</td>
+                  <td className="fc-atr-mod">{sinal(mod(calc.valores[a.id]))}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+        <p className="fc-nota">
+          ◆ = resistência da sua classe.
+          {calc.asiTotal > 0
+            ? ` Incrementos de nível: ${calc.asiUsado} de ${calc.asiTotal} pontos usados (troque por talento se preferir).`
+            : ' Os incrementos de nível aparecem quando a classe chega no primeiro Incremento no Valor de Habilidade.'}
+        </p>
+      </Bloco>
+
+      <Bloco n={3} titulo="Perícias">
+        {fixas.length > 0 && (
+          <p className="fc-nota">Já vem com a classe: <strong>{fixas.map((p) => PERICIA[p].nome).join(', ')}</strong>.</p>
+        )}
+        <Escolha
+          titulo={`Classe (${classes.find((k) => k.id === f.classe).titulo})`} qtd={c.pericias.qtd} de={c.pericias.de}
+          valor={f.periciasClasse} ocupadas={de(f.periciasClasse)} onChange={(v) => set({ periciasClasse: v })}
+        />
+        {r.pericias && (
+          <Escolha
+            titulo={`Raça: ${r.pericias.rotulo}`} qtd={r.pericias.qtd} de={r.pericias.de} opcional={r.pericias.opcional}
+            valor={f.periciasRaca} ocupadas={de(f.periciasRaca)} onChange={(v) => set({ periciasRaca: v })}
+          />
+        )}
+        <Escolha
+          titulo="Antecedente (2 à escolha)" qtd={2} de={PERICIAS.map((p) => p.id)}
+          valor={f.periciasAntecedente} ocupadas={de(f.periciasAntecedente)} onChange={(v) => set({ periciasAntecedente: v })}
+        />
+        {proficientes.length > 0 && (
+          <div className="fc-escolha">
+            <div className="fc-escolha-cab">
+              <strong>Especialização</strong>
+              <span>dobra a proficiência · só se uma característica der</span>
+            </div>
+            <div className="fc-chips">
+              {proficientes.map((id) => {
+                const on = f.especialistas.includes(id)
+                return (
+                  <button
+                    key={id} type="button" className={'fc-chip esp' + (on ? ' on' : '')}
+                    onClick={() => set({ especialistas: on ? f.especialistas.filter((x) => x !== id) : [...f.especialistas, id] })}
+                  >
+                    {PERICIA[id].nome}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </Bloco>
+
+      <Bloco n={4} titulo="Equipamento">
+        <p className="fc-nota">
+          Sua classe usa armaduras {c.arm.filter((x) => x !== 'escudo').map((x) => NOME_ARM[x]).join(', ')}
+          {c.arm.includes('escudo') ? ' e escudos' : ''}.
+        </p>
+        <div className="fc-armaduras">
+          {ARMADURAS.map((a) => {
+            const semProf = a.tipo && !c.arm.includes(a.tipo)
+            return (
+              <button
+                key={a.id} type="button"
+                className={'fc-armadura' + (f.armadura === a.id ? ' on' : '') + (semProf ? ' sem' : '')}
+                onClick={() => set({ armadura: a.id })}
+              >
+                <strong>{a.nome}</strong>
+                <small>
+                  CA {a.base}{a.des ? ' + Des' : ''}{a.max ? ` (máx. ${a.max})` : ''}
+                  {a.forca ? ` · For ${a.forca}` : ''}{a.furt ? ' · Furt. desv.' : ''}
+                  {semProf ? ' · sem proficiência' : ''}
+                </small>
+              </button>
+            )
+          })}
+        </div>
+        <label className="fc-check">
+          <input type="checkbox" checked={f.escudo} onChange={(e) => set({ escudo: e.target.checked })} />
+          Escudo balístico (+2 CA){!c.arm.includes('escudo') && <em> · sua classe não tem proficiência</em>}
+        </label>
+
+        <div className="fc-sub">Armas</div>
+        <div className="fc-armas">
+          {ARMAS.map((a) => {
+            const on = f.armas.includes(a.id)
+            const p = c.armas.includes(a.cat)
+            return (
+              <label key={a.id} className={'fc-arma' + (on ? ' on' : '')}>
+                <input
+                  type="checkbox" checked={on}
+                  onChange={() => set({ armas: on ? f.armas.filter((x) => x !== a.id) : [...f.armas, a.id] })}
+                />
+                <span>{a.nome}</span>
+                <small>{a.dano}{!p && ' · sem prof.'}</small>
+              </label>
+            )
+          })}
+        </div>
+      </Bloco>
+
+      <Bloco n={5} titulo="Ajustes">
+        <div className="fc-campos">
+          <Campo rotulo="Bônus na CA">
+            <input type="number" value={f.bonusCA} onChange={(e) => set({ bonusCA: Number(e.target.value) || 0 })} />
+          </Campo>
+          <Campo rotulo="Bônus na iniciativa">
+            <input type="number" value={f.bonusIniciativa} onChange={(e) => set({ bonusIniciativa: Number(e.target.value) || 0 })} />
+          </Campo>
+          <Campo rotulo="Ajuste de PV (se rolou)">
+            <input type="number" value={f.ajustePV} onChange={(e) => set({ ajustePV: Number(e.target.value) || 0 })} />
+          </Campo>
+          {!r.semHumanidade && (
+            <Campo rotulo="Humanidade perdida">
+              <input type="number" min="0" value={f.humanidadePerdida} onChange={(e) => set({ humanidadePerdida: Math.max(0, Number(e.target.value) || 0) })} />
+            </Campo>
+          )}
+          <Campo rotulo="Anotações, cromo, contatos…" largo>
+            <textarea rows="4" value={f.notas} onChange={(e) => set({ notas: e.target.value })} />
+          </Campo>
+        </div>
+        <p className="fc-nota">
+          PV usam a média fixa por nível (metade do dado + 1). Se a mesa rola, ponha a diferença em “Ajuste de PV”.
+          {f.classe === 'solo' && ' Iniciativa Ameaçadora (Pontos de Combate) entra em “Bônus na iniciativa”.'}
+        </p>
+      </Bloco>
+    </div>
+  )
+}

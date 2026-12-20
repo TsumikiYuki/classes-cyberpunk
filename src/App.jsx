@@ -5,6 +5,7 @@ import Lateral from './components/Lateral.jsx'
 import Busca from './components/Busca.jsx'
 import Inicio from './pages/Inicio.jsx'
 import Secao from './pages/Secao.jsx'
+import Ficha from './pages/Ficha.jsx'
 
 export default function App() {
   const [busca, setBusca] = useState(false)
@@ -33,6 +34,7 @@ export default function App() {
       <main className="principal">
         <Routes>
           <Route path="/" element={<Inicio abrirBusca={() => setBusca(true)} />} />
+          <Route path="/ficha" element={<Ficha />} />
           <Route path="/:id" element={<Secao />} />
         </Routes>
       </main>
