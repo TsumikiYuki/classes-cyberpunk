@@ -21,7 +21,7 @@ export function fichaNova(dados = {}) {
     armadura: 'jaqueta', escudo: false, bonusCA: 0,
     armas: ['pistola-p'],
     bonusIniciativa: 0, ajustePV: 0, pvMaxManual: null, pvAtual: null, humanidadePerdida: 0,
-    notas: '',
+    notas: '', editados: {},
     ...dados,
   }
 }
@@ -86,6 +86,12 @@ export function calcular(f) {
   const transferir = f.modo === 'transferir'
   for (const a of ATRIBUTOS) {
     valores[a.id] = transferir ? base[a.id] : Math.min(20, base[a.id] + br[a.id] + (f.incrementos[a.id] || 0))
+  }
+  // valores de atributo editados direto na ficha valem pra todo o resto (mod, perícias, ataques)
+  const ed = f.editados || {}
+  for (const a of ATRIBUTOS) {
+    const v = Number(ed['valor.' + a.id])
+    if (ed['valor.' + a.id] != null && !Number.isNaN(v)) valores[a.id] = v
   }
   const m = Object.fromEntries(ATRIBUTOS.map((a) => [a.id, mod(valores[a.id])]))
 

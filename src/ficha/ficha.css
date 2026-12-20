@@ -388,3 +388,14 @@
 .fc-livre.novo .info { margin-left: 4px; }
 .fc-livre.novo::after { margin-left: auto; }
 .fh-per > span { display: inline-flex; align-items: center; }
+
+/* ---------- números editáveis ---------- */
+.edt { cursor: text; border-radius: 2px; transition: background .12s, box-shadow .12s; }
+.edt:hover, .edt:focus-visible { background: color-mix(in srgb, var(--cor) 14%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cor) 14%, transparent); outline: none; }
+.edt.editado { text-decoration: underline dashed var(--cor); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.edt-campo {
+  font: inherit; color: inherit; background: var(--bg); border: 0; outline: 1px solid var(--cor); text-align: center;
+  padding: 0 2px; min-width: 2ch; max-width: 100%; box-shadow: 0 0 14px color-mix(in srgb, var(--cor) 35%, transparent);
+}
+.fh-dica { margin: -4px 0 0; font: 11.5px var(--mono); color: var(--mudo); }
+.fh-dica .fh-link { color: var(--cor); padding-left: 2px; }

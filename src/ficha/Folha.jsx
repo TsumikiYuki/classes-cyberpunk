@@ -3,6 +3,7 @@ import { porId } from '../data/index.js'
 import { ATRIBUTOS, sinal } from '../data/ficha.js'
 import { Foto } from './Montar.jsx'
 import Info from './Info.jsx'
+import Editavel from './Editavel.jsx'
 
 function Caixa({ rotulo, valor, sub, grande, className = '' }) {
   return (
@@ -20,6 +21,34 @@ export default function Folha({ f, calc, set, exportar }) {
   const mudarPV = (n) => set({ pvAtual: Math.max(0, Math.min(calc.pvMax, n)) })
   const pct = Math.max(0, Math.min(100, (pvAtual / calc.pvMax) * 100))
 
+  // E(chave, automático): número editável. Sem salvar próprio, guarda em f.editados[chave].
+  const ed = f.editados || {}
+  const E = (chave, auto, salvar, rotulo) => {
+    const proprio = !!salvar
+    return (
+      <Editavel
+        valor={proprio ? auto : ed[chave] ?? auto}
+        editado={proprio ? salvar.editado : chave in ed}
+        exportar={exportar} rotulo={rotulo || chave}
+        salvar={proprio ? salvar.fn : (v) => {
+          const novo = { ...ed }
+          if (v == null) delete novo[chave]; else novo[chave] = v
+          set({ editados: novo })
+        }}
+      />
+    )
+  }
+  const salvarValor = (id) => ({
+    editado: 'valor.' + id in ed,
+    fn: (v) => {
+      const novo = { ...ed }
+      delete novo['valor.' + id]
+      if (v != null && f.modo === 'transferir' && !Number.isNaN(Number(v))) set({ base: { ...f.base, [id]: Number(v) }, editados: novo })
+      else { if (v != null) novo['valor.' + id] = v; set({ editados: novo }) }
+    },
+  })
+  const humanidade = calc.humanidadeMax == null ? '—' : calc.humanidadeMax - f.humanidadePerdida
+
   return (
     <article className={'fh' + (exportar ? ' fh-exportar' : '')} style={{ '--cor': classe.cor }}>
       <header className="fh-cab">
@@ -34,12 +63,23 @@ export default function Folha({ f, calc, set, exportar }) {
           </p>
           {f.antecedente && <p className="fh-antec">{f.antecedente}</p>}
           <div className="fh-tags">
-            <span>Humanidade <b>{calc.humanidadeMax == null ? '—' : calc.humanidadeMax - f.humanidadePerdida}</b></span>
-            <span>Percepção passiva <b>{10 + calc.percepcao}</b></span>
+            <span>Humanidade <b>{E('humanidade', humanidade)}</b></span>
+            <span>Percepção passiva <b>{E('passiva', 10 + calc.percepcao)}</b></span>
           </div>
         </div>
         <div className="fh-nivel"><small>NV</small>{String(f.nivel).padStart(2, '0')}</div>
       </header>
+
+      {!exportar && (
+        <p className="fh-dica">
+          Clique em qualquer número pra editar.
+          {Object.keys(ed).length > 0 && (
+            <> {Object.keys(ed).length} editado(s) à mão (sublinhados).{' '}
+              <button type="button" className="fh-link" onClick={() => set({ editados: {} })}>voltar tudo ao automático</button>
+            </>
+          )}
+        </p>
+      )}
 
       {!exportar && calc.avisos.length > 0 && (
         <ul className="fh-avisos">
@@ -48,24 +88,24 @@ export default function Folha({ f, calc, set, exportar }) {
       )}
 
       <div className="fh-topo">
-        <Caixa rotulo="Iniciativa" valor={sinal(calc.iniciativa)} />
+        <Caixa rotulo="Iniciativa" valor={E('iniciativa', sinal(calc.iniciativa))} />
         <div className="fh-pv">
           <span className="fh-rot">PV</span>
           <div className="fh-pv-num">
             <button type="button" onClick={() => mudarPV(pvAtual - 1)} aria-label="Perder 1 PV">−</button>
-            <strong>{pvAtual}</strong>
+            <strong>{E('pvAtual', pvAtual, { editado: false, fn: (v) => v != null && !Number.isNaN(Number(v)) && set({ pvAtual: Math.max(0, Number(v)) }) }, 'PV atual')}</strong>
             <button type="button" onClick={() => mudarPV(pvAtual + 1)} aria-label="Recuperar 1 PV">+</button>
           </div>
-          <small>de {calc.pvMax}{pvAtual < calc.pvMax && <button type="button" className="fh-link" onClick={() => set({ pvAtual: null })}>curar tudo</button>}</small>
+          <small>de {E('pvMax', calc.pvMax, { editado: f.pvMaxManual > 0, fn: (v) => set({ pvMaxManual: v == null || Number.isNaN(Number(v)) ? null : Math.max(1, Number(v)) }) }, 'PV máximo')}{pvAtual < calc.pvMax && <button type="button" className="fh-link" onClick={() => set({ pvAtual: null })}>curar tudo</button>}</small>
           <div className="fh-barra"><i style={{ width: pct + '%' }} className={pct <= 25 ? 'baixo' : ''} /></div>
         </div>
-        <Caixa rotulo="Deslocamento" valor={calc.desloc + ' m'} />
+        <Caixa rotulo="Deslocamento" valor={E('desloc', calc.desloc + ' m')} />
       </div>
 
       <div className="fh-meio">
-        <Caixa rotulo="Dados de vida" valor={calc.dadosVida} />
-        <Caixa rotulo="Classe de armadura" valor={calc.ca} sub={calc.caOrigem + (f.escudo ? ' + escudo' : '')} grande />
-        <Caixa rotulo="Proficiência" valor={sinal(calc.prof)} />
+        <Caixa rotulo="Dados de vida" valor={E('dadosVida', calc.dadosVida)} />
+        <Caixa rotulo="Classe de armadura" valor={E('ca', calc.ca)} sub={calc.caOrigem + (f.escudo ? ' + escudo' : '')} grande />
+        <Caixa rotulo="Proficiência" valor={E('prof', sinal(calc.prof))} />
       </div>
 
       <div className="fh-atributos">
@@ -75,10 +115,10 @@ export default function Folha({ f, calc, set, exportar }) {
             <div key={a.id} className="fh-atr">
               <div className="fh-atr-nome">{a.nome}{!exportar && <Info titulo={a.nome} texto={a.desc} />}</div>
               <div className="fh-atr-cols">
-                <div><small>Valor</small><b>{calc.valores[a.id]}</b></div>
-                <div className="mod"><small>Mod</small><b>{sinal(calc.mods[a.id])}</b></div>
+                <div><small>Valor</small><b>{E('valor.' + a.id, calc.valores[a.id], salvarValor(a.id), a.nome)}</b></div>
+                <div className="mod"><small>Mod</small><b>{E('mod.' + a.id, sinal(calc.mods[a.id]))}</b></div>
                 <div className={s.prof ? 'prof' : ''}>
-                  <small>Resist{s.desv ? ' · desv.' : ''}</small><b>{sinal(s.valor)}</b>
+                  <small>Resist{s.desv ? ' · desv.' : ''}</small><b>{E('salv.' + a.id, sinal(s.valor))}</b>
                 </div>
               </div>
             </div>
@@ -97,7 +137,7 @@ export default function Folha({ f, calc, set, exportar }) {
               {lista.map((p) => (
                 <div key={p.id} className={'fh-per' + (p.prof ? ' prof' : '') + (p.esp ? ' esp' : '') + (p.novo ? ' novo' : '')} title={[p.desc, p.fontes.join(', ')].filter(Boolean).join(' · ')}>
                   <span>{p.nome}{p.esp && <i>★</i>}{!exportar && p.desc && <Info titulo={p.nome} texto={p.desc} />}</span>
-                  <b>{sinal(p.valor)}</b>
+                  <b>{E('per.' + p.id, sinal(p.valor), null, p.nome)}</b>
                 </div>
               ))}
             </div>
@@ -106,14 +146,14 @@ export default function Folha({ f, calc, set, exportar }) {
       </div>
 
       <div className="fh-info">
-        <Caixa rotulo="Percepção passiva" valor={10 + calc.percepcao} />
+        <Caixa rotulo="Percepção passiva" valor={E('passiva', 10 + calc.percepcao)} />
         <Caixa
           rotulo="Humanidade"
-          valor={calc.humanidadeMax == null ? '—' : calc.humanidadeMax - f.humanidadePerdida}
+          valor={E('humanidade', humanidade)}
           sub={calc.humanidadeMax == null ? 'Sintético' : `máx. ${calc.humanidadeMax}`}
         />
-        <Caixa rotulo={calc.raca.semHumanidade ? 'Upgrades de chassi' : 'Limite de implantes'} valor={calc.implantes} />
-        {calc.extras.map((x) => <Caixa key={x.nome} rotulo={x.nome} valor={x.valor || '—'} />)}
+        <Caixa rotulo={calc.raca.semHumanidade ? 'Upgrades de chassi' : 'Limite de implantes'} valor={E('implantes', calc.implantes)} />
+        {calc.extras.map((x) => <Caixa key={x.nome} rotulo={x.nome} valor={E('extra.' + x.nome, x.valor || '—')} />)}
       </div>
 
       {calc.armas.length > 0 && (
@@ -126,10 +166,10 @@ export default function Folha({ f, calc, set, exportar }) {
                   <strong>{a.nome}</strong>
                   <small>{a.alc}{a.pente ? ` · pente ${a.pente}` : ''} · {a.props}</small>
                 </div>
-                <div className="fh-ataque-num"><small>Ataque</small><b>{sinal(a.ataque)}</b></div>
+                <div className="fh-ataque-num"><small>Ataque</small><b>{E('ataque.' + a.id, sinal(a.ataque))}</b></div>
                 <div className="fh-ataque-num dano">
                   <small>Dano</small>
-                  <b>{a.dano === 'granada' ? 'granada' : `${a.dano}${a.danoMod ? sinal(a.danoMod) : ''}`}</b>
+                  <b>{E('dano.' + a.id, a.dano === 'granada' ? 'granada' : `${a.dano}${a.danoMod ? sinal(a.danoMod) : ''}`)}</b>
                 </div>
                 {(!a.prof || a.cdAuto) && (
                   <div className="fh-ataque-extra">
