@@ -365,7 +365,12 @@
 .fc-botoes .destaque:hover { background: color-mix(in srgb, var(--cor) 14%, var(--bg2)); }
 .fc-botoes button:disabled { opacity: .6; cursor: wait; }
 .fc-export { position: fixed; left: -10000px; top: 0; pointer-events: none; }
-.fc-export-quadro { width: 860px; padding: 24px; background: #0a0b0e; }
+.fc-export { display: flex; flex-direction: column; gap: 40px; }
+.fc-export-quadro { width: 600px; padding: 16px; background: #0a0b0e; }
+.fh-exportar .fh-pericias { columns: 2; }
+.fh-cab.compacto { padding-bottom: 8px; }
+.fh-cab.compacto h2 { font-size: 22px; }
+.fh-exportar .fh-info { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .fh-exportar .fh-pv-num button, .fh-exportar .fh-link { display: none; }
 .fh-exportar .fh-caracs a { border-bottom: 0; }
 .fh-rodape { order: 99; display: flex; justify-content: space-between; margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--linha2); font: 500 10.5px var(--mono); letter-spacing: .16em; color: var(--mudo); }

@@ -12,7 +12,8 @@ export default function Ficha() {
   const [vista, setVista] = useState('montar')
   const [confirmar, setConfirmar] = useState(false)
   const arquivo = useRef(null)
-  const imagem = useRef(null)
+  const imagem1 = useRef(null)
+  const imagem2 = useRef(null)
   const [exportando, setExportando] = useState(null) // 'png' | 'jpg' | null
   const calc = useMemo(() => calcular(atual), [atual])
 
@@ -31,13 +32,16 @@ export default function Ficha() {
       try {
         await document.fonts.ready
         await quadro()
-        const no = imagem.current
         const op = { pixelRatio: 2, backgroundColor: '#0a0b0e', cacheBust: true }
-        const url = exportando === 'png' ? await toPng(no, op) : await toJpeg(no, { ...op, quality: 0.92 })
-        const a = document.createElement('a')
-        a.href = url
-        a.download = nomeArquivo() + '.' + exportando
-        a.click()
+        // duas imagens no formato de celular, igual às telas do app: 1 = status, 2 = perícias
+        for (const [n, no] of [[1, imagem1.current], [2, imagem2.current]]) {
+          const url = exportando === 'png' ? await toPng(no, op) : await toJpeg(no, { ...op, quality: 0.92 })
+          const a = document.createElement('a')
+          a.href = url
+          a.download = `${nomeArquivo()}-${n}.${exportando}`
+          a.click()
+          await new Promise((r) => setTimeout(r, 400))
+        }
       } catch (e) {
         console.error('Não deu pra gerar a imagem', e)
       } finally {
@@ -122,8 +126,11 @@ export default function Ficha() {
 
       {exportando && (
         <div className="fc-export" aria-hidden="true">
-          <div ref={imagem} className="fc-export-quadro">
-            <Folha f={atual} calc={calc} set={() => {}} exportar />
+          <div ref={imagem1} className="fc-export-quadro">
+            <Folha f={atual} calc={calc} set={() => {}} exportar={1} />
+          </div>
+          <div ref={imagem2} className="fc-export-quadro">
+            <Folha f={atual} calc={calc} set={() => {}} exportar={2} />
           </div>
         </div>
       )}

@@ -48,12 +48,16 @@ export default function Folha({ f, calc, set, exportar }) {
       else { if (v != null) novo['valor.' + id] = v; set({ editados: novo }) }
     },
   })
+  // Exportar em 2 imagens de consulta rápida: 1 = PV, CA e atributos; 2 = perícias e ataques.
+  const v1 = !exportar || exportar === 1
+  const v2 = !exportar || exportar === 2
+  const vTudo = !exportar
   const humanidade = calc.humanidadeAtual == null ? '—' : calc.humanidadeAtual
 
   return (
     <article className={'fh' + (exportar ? ' fh-exportar' : '')} style={{ '--cor': classe.cor }}>
-      <header className="fh-cab">
-        {exportar ? (f.foto && <div className="fc-foto grande tem"><img src={f.foto} alt="" /></div>) : <Foto f={f} set={set} grande />}
+      <header className={'fh-cab' + (exportar === 2 ? ' compacto' : '')}>
+        {exportar === 2 ? null : exportar ? (f.foto && <div className="fc-foto grande tem"><img src={f.foto} alt="" /></div>) : <Foto f={f} set={set} grande />}
         <div className="fh-id">
           <span className="fh-rot">// net-id · SP-2045-{f.id.slice(0, 6).toUpperCase()}</span>
           <h2>{f.nome || 'Sem nome'}</h2>
@@ -62,11 +66,11 @@ export default function Folha({ f, calc, set, exportar }) {
             <Link to={'/' + f.classe}>{classe.titulo}</Link> {f.nivel}
             {f.jogador && <> · <span className="fh-mudo">{f.jogador}</span></>}
           </p>
-          {f.antecedente && <p className="fh-antec">{f.antecedente}</p>}
-          <div className="fh-tags">
+          {f.antecedente && exportar !== 2 && <p className="fh-antec">{f.antecedente}</p>}
+          {exportar !== 2 && <div className="fh-tags">
             <span>Humanidade <b>{E('humanidade', humanidade)}</b></span>
             <span>Percepção passiva <b>{E('passiva', 10 + calc.percepcao)}</b></span>
-          </div>
+          </div>}
         </div>
         <div className="fh-nivel"><small>NV</small>{String(f.nivel).padStart(2, '0')}</div>
       </header>
@@ -88,6 +92,7 @@ export default function Folha({ f, calc, set, exportar }) {
         </ul>
       )}
 
+      {v1 && <>
       <div className="fh-topo">
         <Caixa rotulo="Iniciativa" valor={E('iniciativa', sinal(calc.iniciativa))} />
         <div className="fh-pv">
@@ -129,6 +134,9 @@ export default function Folha({ f, calc, set, exportar }) {
         })}
       </div>
 
+      </>}
+
+      {v2 && <>
       <div className="fh-sec">Perícias</div>
       <div className="fh-pericias">
         {ATRIBUTOS.map((a) => {
@@ -148,6 +156,9 @@ export default function Folha({ f, calc, set, exportar }) {
         })}
       </div>
 
+      </>}
+
+      {v1 && (
       <div className="fh-info">
         <Caixa rotulo="Percepção passiva" valor={E('passiva', 10 + calc.percepcao)} />
         <Caixa
@@ -159,7 +170,9 @@ export default function Folha({ f, calc, set, exportar }) {
         {calc.extras.map((x) => <Caixa key={x.nome} rotulo={x.nome} valor={E('extra.' + x.nome, x.valor || '—')} />)}
       </div>
 
-      {calc.armas.length > 0 && (
+      )}
+
+      {v2 && calc.armas.length > 0 && (
         <>
           <div className="fh-sec">Ataques</div>
           <div className="fh-ataques">
@@ -187,6 +200,7 @@ export default function Folha({ f, calc, set, exportar }) {
         </>
       )}
 
+      {vTudo && <>
       <Cromo f={f} set={set} calc={calc} exportar={exportar} />
       <Grana f={f} set={set} exportar={exportar} />
       <Contatos f={f} set={set} exportar={exportar} />
@@ -211,15 +225,16 @@ export default function Folha({ f, calc, set, exportar }) {
         )}
         {calc.raca.tracos.map(([n, t]) => <li key={n}><b>{n}.</b> {t}</li>)}
       </ul>
+      </>}
 
       {exportar && (
         <footer className="fh-rodape">
           <span>CYBERPUNK RED → D&amp;D 5e</span>
-          <span>São Paulo · 2045</span>
+          <span>São Paulo · 2045 · {exportar}/2</span>
         </footer>
       )}
 
-      {f.notas && (
+      {vTudo && f.notas && (
         <>
           <div className="fh-sec">Anotações</div>
           <p className="fh-notas">{f.notas}</p>
