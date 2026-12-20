@@ -16,7 +16,7 @@ function Caixa({ rotulo, valor, sub, grande, className = '' }) {
   )
 }
 
-export default function Folha({ f, calc, set, exportar }) {
+export default function Folha({ f, calc, set, exportar, fundo, semArte }) {
   const classe = porId[f.classe]
   const pvAtual = f.pvAtual == null ? calc.pvMax : Math.min(f.pvAtual, calc.pvMax)
   const mudarPV = (n) => set({ pvAtual: Math.max(0, Math.min(calc.pvMax, n)) })
@@ -55,7 +55,13 @@ export default function Folha({ f, calc, set, exportar }) {
   const humanidade = calc.humanidadeAtual == null ? '—' : calc.humanidadeAtual
 
   return (
-    <article className={'fh' + (exportar ? ' fh-exportar' : '')} style={{ '--cor': classe.cor }}>
+    <article className={'fh' + (exportar ? ' fh-exportar' : '') + (fundo ? ' com-fundo' : '') + (semArte ? ' transparente' : '')} style={{ '--cor': classe.cor }}>
+      {fundo && (
+        <div className="fh-fundo" aria-hidden="true">
+          {!semArte && <img src={fundo} alt="" />}
+          <i style={{ opacity: (f.fundoEscuro ?? 55) / 100 }} />
+        </div>
+      )}
       <header className={'fh-cab' + (exportar === 2 ? ' compacto' : '')}>
         {exportar === 2 ? null : exportar ? (f.foto && <div className="fc-foto grande tem"><img src={f.foto} alt="" /></div>) : <Foto f={f} set={set} grande />}
         <div className="fh-id">

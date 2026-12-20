@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { toJpeg, toPng } from 'html-to-image'
+import { toCanvas, toJpeg, toPng } from 'html-to-image'
+import { montarGif } from '../ficha/gif.js'
 import { porId } from '../data/index.js'
 import { useFichas } from '../ficha/guardar.js'
 import { calcular } from '../ficha/calculo.js'
+import { lerFundo, salvarFundo, apagarFundo } from '../ficha/fundos.js'
 import Montar from '../ficha/Montar.jsx'
 import Folha from '../ficha/Folha.jsx'
 import '../ficha/ficha.css'
@@ -16,6 +18,20 @@ export default function Ficha() {
   const imagem2 = useRef(null)
   const [exportando, setExportando] = useState(null) // 'png' | 'jpg' | null
   const calc = useMemo(() => calcular(atual), [atual])
+
+  // arte de fundo da ficha aberta (fica no IndexedDB)
+  const [fundo, setFundoEstado] = useState(null)
+  useEffect(() => {
+    let vivo = true
+    setFundoEstado(null)
+    lerFundo(atual.id).then((u) => vivo && setFundoEstado(u || null))
+    return () => { vivo = false }
+  }, [atual.id])
+  const setFundo = (url) => {
+    setFundoEstado(url)
+    if (url) salvarFundo(atual.id, url).catch(() => {})
+    else apagarFundo(atual.id).catch(() => {})
+  }
 
   useEffect(() => {
     document.title = 'Criador de ficha · Cyberpunk RED → D&D 5e'
@@ -35,7 +51,18 @@ export default function Ficha() {
         const op = { pixelRatio: 2, backgroundColor: '#0a0b0e', cacheBust: true }
         // duas imagens no formato de celular, igual às telas do app: 1 = status, 2 = perícias
         for (const [n, no] of [[1, imagem1.current], [2, imagem2.current]]) {
-          const url = exportando === 'png' ? await toPng(no, op) : await toJpeg(no, { ...op, quality: 0.92 })
+          let url
+          if (exportando === 'gif') {
+            // ficha capturada sem a arte (transparente) e a arte animada embaixo, quadro a quadro
+            const frente = await toCanvas(no, { pixelRatio: 1, cacheBust: true })
+            const r0 = no.getBoundingClientRect()
+            const r1 = no.querySelector('.fh').getBoundingClientRect()
+            const blob = await montarGif(frente, { x: r1.left - r0.left, y: r1.top - r0.top, w: r1.width, h: r1.height }, fundo)
+            url = URL.createObjectURL(blob)
+            setTimeout(() => URL.revokeObjectURL(url), 10000)
+          } else {
+            url = exportando === 'png' ? await toPng(no, op) : await toJpeg(no, { ...op, quality: 0.92 })
+          }
           const a = document.createElement('a')
           a.href = url
           a.download = `${nomeArquivo()}-${n}.${exportando}`
@@ -54,7 +81,7 @@ export default function Ficha() {
   const nomeArquivo = () => (atual.nome || 'ficha').replace(/[^\w\-À-ÿ ]/g, '').trim().replace(/\s+/g, '-') || 'ficha'
 
   const exportar = () => {
-    const blob = new Blob([JSON.stringify(atual, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(fundo ? { ...atual, fundo } : atual, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = nomeArquivo() + '.json'
@@ -65,7 +92,11 @@ export default function Ficha() {
     const arq = e.target.files[0]
     if (!arq) return
     arq.text().then((t) => {
-      try { adicionar(JSON.parse(t)) } catch { /* arquivo inválido: ignora */ }
+      try {
+        const { fundo: arte, ...dados } = JSON.parse(t)
+        const nova = adicionar(dados)
+        if (arte && nova) salvarFundo(nova, arte).then(() => setFundoEstado(arte)).catch(() => {})
+      } catch { /* arquivo inválido: ignora */ }
     })
     e.target.value = ''
   }
@@ -86,12 +117,15 @@ export default function Ficha() {
           </select>
           <div className="fc-botoes">
             <button type="button" onClick={() => adicionar({})}>+ Nova</button>
-            <button type="button" onClick={() => adicionar({ ...atual, nome: (atual.nome || 'Ficha') + ' (cópia)' })}>Duplicar</button>
+            <button type="button" onClick={() => { const id = adicionar({ ...atual, nome: (atual.nome || 'Ficha') + ' (cópia)' }); if (fundo) salvarFundo(id, fundo).catch(() => {}) }}>Duplicar</button>
             <button type="button" className="destaque" disabled={!!exportando} onClick={() => setExportando('png')}>
               {exportando === 'png' ? 'Gerando…' : '↓ PNG'}
             </button>
             <button type="button" className="destaque" disabled={!!exportando} onClick={() => setExportando('jpg')}>
               {exportando === 'jpg' ? 'Gerando…' : '↓ JPG'}
+            </button>
+            <button type="button" className="destaque" disabled={!!exportando} onClick={() => setExportando('gif')} title="Com a arte de fundo animada, se for GIF">
+              {exportando === 'gif' ? 'Gerando…' : '↓ GIF'}
             </button>
             <button type="button" onClick={exportar}>Exportar</button>
             <button type="button" onClick={() => arquivo.current.click()}>Importar</button>
@@ -118,20 +152,19 @@ export default function Ficha() {
       </div>
 
       <div className={'fc-corpo vista-' + vista}>
-        <Montar f={atual} calc={calc} set={alterar} />
+        <Montar f={atual} calc={calc} set={alterar} fundo={fundo} setFundo={setFundo} />
         <div className="fc-folha-col">
-          <Folha f={atual} calc={calc} set={alterar} />
+          <Folha f={atual} calc={calc} set={alterar} fundo={fundo} />
         </div>
       </div>
 
       {exportando && (
         <div className="fc-export" aria-hidden="true">
-          <div ref={imagem1} className="fc-export-quadro">
-            <Folha f={atual} calc={calc} set={() => {}} exportar={1} />
-          </div>
-          <div ref={imagem2} className="fc-export-quadro">
-            <Folha f={atual} calc={calc} set={() => {}} exportar={2} />
-          </div>
+          {[[1, imagem1], [2, imagem2]].map(([n, ref]) => (
+            <div key={n} ref={ref} className={'fc-export-quadro' + (exportando === 'gif' ? ' gif' : '')}>
+              <Folha f={atual} calc={calc} set={() => {}} exportar={n} fundo={fundo} semArte={exportando === 'gif'} />
+            </div>
+          ))}
         </div>
       )}
     </div>

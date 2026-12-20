@@ -485,3 +485,46 @@
   .ex-item .ex-in.largo, .ex-item .ex-ler.largo { flex-basis: 100%; order: 5; }
   .ex-mun-acoes { margin-left: 0; }
 }
+
+/* ================= arte de fundo ================= */
+.fc-fundo { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--linha2); }
+.fc-fundo .fc-sub { margin-top: 0; }
+.fc-fundo-linha { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.fc-fundo-prev {
+  width: 150px; aspect-ratio: 16 / 10; flex: none; display: grid; place-items: center; overflow: hidden; cursor: pointer;
+  background: var(--bg); border: 1px dashed var(--cor); color: var(--cor); text-align: center; font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .06em;
+}
+.fc-fundo-prev small { display: block; margin-top: 2px; font-size: 10px; color: var(--mudo); }
+.fc-fundo-prev.tem { border-style: solid; }
+.fc-fundo-prev img { width: 100%; height: 100%; object-fit: cover; }
+.fc-fundo-ctrl { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.fc-fundo-ctrl .fc-campo { width: 100%; }
+.fc-fundo-ctrl input[type=range] { width: 100%; accent-color: var(--cor); padding: 0; border: 0; box-shadow: none; }
+
+.fh-fundo { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.fh-fundo img { width: 100%; height: 100%; object-fit: cover; }
+.fh-fundo i { position: absolute; inset: 0; background: linear-gradient(180deg, #07080b 0%, transparent 18%, transparent 70%, #07080b 100%), #07080b; }
+.fh.com-fundo > :not(.fh-fundo) { position: relative; z-index: 1; }
+.fh.com-fundo { background-image: none; }
+/* quadros quase opacos por cima da arte: a arte aparece nas bordas e nos vãos, nunca atrás dos números */
+.fh.com-fundo .fh-caixa, .fh.com-fundo .fh-atr, .fh.com-fundo .fh-grupo, .fh.com-fundo .fh-ataque,
+.fh.com-fundo .ex-cond, .fh.com-fundo .ex-item, .fh.com-fundo .ex-eb, .fh.com-fundo .fh-tags span {
+  background: rgba(14, 16, 21, .86); backdrop-filter: blur(6px);
+}
+.fh.com-fundo .fh-per { background: rgba(10, 11, 14, .7); }
+.fh.com-fundo .fh-per.prof { background: rgba(14, 50, 38, .85); }
+.fh.com-fundo .fh-pv { background: radial-gradient(ellipse at 50% 0, rgba(255, 61, 110, .2), transparent 70%), rgba(14, 16, 21, .88); }
+.fh.com-fundo .fh-meio { background: rgba(7, 8, 11, .55); }
+.fh.com-fundo .fh-caracs, .fh.com-fundo .fh-tracos, .fh.com-fundo .fh-notas, .fh.com-fundo .ex-nota, .fh.com-fundo .fh-dica {
+  background: rgba(7, 8, 11, .78); padding: 6px 10px;
+}
+.fh.com-fundo .fh-id h2, .fh.com-fundo .fh-id p, .fh.com-fundo .fh-rot, .fh.com-fundo .fh-sec { text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+.fh.com-fundo .fh-sec { background: linear-gradient(90deg, rgba(7, 8, 11, .8), transparent); padding: 2px 6px; }
+.fc-export-quadro.gif { background: transparent; }
+.fh.transparente { background-color: transparent; }
+.fc-fundos-prontos { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin-top: 10px; }
+.fc-fundo-mini { position: relative; padding: 0; aspect-ratio: 9 / 16; overflow: hidden; background: var(--bg); border: 1px solid var(--linha2); transition: border-color .12s, transform .12s; }
+.fc-fundo-mini img { width: 100%; height: 100%; object-fit: cover; }
+.fc-fundo-mini:hover { border-color: var(--txt2); transform: translateY(-2px); }
+.fc-fundo-mini.on { border-color: var(--cor); box-shadow: 0 0 0 1px var(--cor), 0 0 14px color-mix(in srgb, var(--cor) 40%, transparent); }
+.fc-fundo-mini small { position: absolute; right: 3px; bottom: 3px; padding: 0 3px; background: rgba(0, 0, 0, .75); font: 600 8.5px var(--mono); color: var(--cor); }

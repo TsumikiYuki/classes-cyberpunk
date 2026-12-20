@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { classes } from '../data/index.js'
 import {
   ATRIBUTOS, NOME_ATR, PERICIAS, PERICIA, RACAS, CLASSES_FICHA, ARMADURAS, ARMAS,
@@ -5,6 +6,8 @@ import {
 } from '../data/ficha.js'
 import { custoCompra, lerFoto } from './calculo.js'
 import Info from './Info.jsx'
+import { prepararFundo } from './fundos.js'
+import { FUNDOS } from '../data/fundos.js'
 
 function Bloco({ n, titulo, extra, children }) {
   return (
@@ -140,7 +143,52 @@ export function Foto({ f, set, grande }) {
   )
 }
 
-export default function Montar({ f, calc, set }) {
+function Fundo({ f, set, fundo, setFundo }) {
+  const [erro, setErro] = useState('')
+  const mudar = (e) => {
+    const arq = e.target.files[0]
+    e.target.value = ''
+    if (!arq) return
+    setErro('')
+    prepararFundo(arq).then(setFundo).catch((x) => setErro(x.message || 'Não deu pra abrir essa imagem.'))
+  }
+  const escuro = f.fundoEscuro ?? 55
+  return (
+    <div className="fc-fundo">
+      <div className="fc-sub">Arte de fundo da ficha</div>
+      <div className="fc-fundo-linha">
+        <label className={'fc-fundo-prev' + (fundo ? ' tem' : '')}>
+          {fundo ? <img src={fundo} alt="Arte de fundo" /> : <span>+ Subir a sua<small>imagem ou GIF</small></span>}
+          <input type="file" accept="image/*" hidden onChange={mudar} />
+        </label>
+        {fundo && (
+          <div className="fc-fundo-ctrl">
+            <label className="fc-campo">
+              <span>Escurecer a arte · {escuro}%</span>
+              <input type="range" min="30" max="90" step="5" value={escuro} onChange={(e) => set({ fundoEscuro: Number(e.target.value) })} />
+            </label>
+            <button type="button" className="fc-mini-link" onClick={() => setFundo(null)}>tirar arte de fundo</button>
+          </div>
+        )}
+      </div>
+      <div className="fc-fundos-prontos">
+        {FUNDOS.map((x) => (
+          <button
+            key={x.id} type="button" title={x.nome} onClick={() => setFundo(x.url)}
+            className={'fc-fundo-mini' + (fundo === x.url ? ' on' : '')}
+          >
+            <img src={x.mini} alt={x.nome} loading="lazy" />
+            {x.gif && <small>GIF</small>}
+          </button>
+        ))}
+      </div>
+      {erro && <p className="fc-nota falta">{erro}</p>}
+      <p className="fc-nota">Os quadros da ficha continuam escuros por cima da arte, então os números ficam sempre legíveis.</p>
+    </div>
+  )
+}
+
+export default function Montar({ f, calc, set, fundo, setFundo }) {
   const r = calc.raca
   const c = CLASSES_FICHA[f.classe]
   const transferir = f.modo === 'transferir'
@@ -284,6 +332,7 @@ export default function Montar({ f, calc, set }) {
             )}
           </div>
         )}
+        <Fundo f={f} set={set} fundo={fundo} setFundo={setFundo} />
       </Bloco>
 
       {transferir ? (

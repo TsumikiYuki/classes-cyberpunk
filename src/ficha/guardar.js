@@ -33,6 +33,7 @@ export function useFichas() {
     const f = fichaNova({ ...dados, id: undefined })
     f.id = Math.random().toString(36).slice(2, 10)
     setEstado((e) => ({ lista: [...e.lista, f], atual: f.id }))
+    return f.id
   }
   const apagar = () => setEstado((e) => {
     const lista = e.lista.filter((f) => f.id !== atual.id)
