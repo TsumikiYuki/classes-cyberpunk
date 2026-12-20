@@ -22,6 +22,7 @@ export const PERICIAS = [
   { id: 'acrobacia', nome: 'Acrobacia', atr: 'des', desc: 'Equilíbrio, rolamentos e manobras ágeis.' },
   { id: 'furtividade', nome: 'Furtividade', atr: 'des', desc: 'Passar sem ser visto nem ouvido.' },
   { id: 'prestidigitacao', nome: 'Prestidigitação', atr: 'des', desc: 'Mão leve: bater carteira, esconder objeto, trocar chip sem ninguém ver.' },
+  { id: 'pilotagem', nome: 'Pilotagem', atr: 'des', novo: true, desc: 'Dirigir e pilotar carro, moto, AV e drone tripulado: perseguição, fuga, manobra arriscada e não capotar.' },
   { id: 'arcanismo', nome: 'Arcanismo', atr: 'int', desc: 'Conhecimento de ocultismo, lendas e coisas estranhas.' },
   { id: 'hacking', nome: 'Hacking', atr: 'int', novo: true, desc: 'Invadir sistemas e a Rede.' },
   { id: 'historia', nome: 'História', atr: 'int', desc: 'Saber o passado da cidade, das corporações e das gangues.' },
