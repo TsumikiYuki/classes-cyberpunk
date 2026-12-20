@@ -14,11 +14,14 @@ export const NOME_ATR = Object.fromEntries(ATRIBUTOS.map((a) => [a.id, a.nome]))
 // Pra criar uma perícia nova (ex.: uma de Força), é só pôr uma linha aqui.
 export const PERICIAS = [
   { id: 'atletismo', nome: 'Atletismo', atr: 'for' },
+  // Perícias novas da campanha (marcadas com novo: true aparecem com a etiqueta "novo").
+  { id: 'arrombamento', nome: 'Arrombamento', atr: 'for', novo: true, desc: 'Forçar porta, grade e cadeado na marra.' },
+  { id: 'cromo', nome: 'Resistência de Cromo', atr: 'for', novo: true, desc: 'Aguentar sobrecarga de implante e choque de black ice.' },
   { id: 'acrobacia', nome: 'Acrobacia', atr: 'des' },
   { id: 'furtividade', nome: 'Furtividade', atr: 'des' },
   { id: 'prestidigitacao', nome: 'Prestidigitação', atr: 'des' },
   { id: 'arcanismo', nome: 'Arcanismo', atr: 'int' },
-  { id: 'hacking', nome: 'Hacking', atr: 'int' },
+  { id: 'hacking', nome: 'Hacking', atr: 'int', novo: true, desc: 'Invadir sistemas e a Rede.' },
   { id: 'historia', nome: 'História', atr: 'int' },
   { id: 'investigacao', nome: 'Investigação', atr: 'int' },
   { id: 'natureza', nome: 'Natureza', atr: 'int' },

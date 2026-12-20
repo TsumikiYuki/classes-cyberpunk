@@ -89,7 +89,7 @@ function PericiasLivres({ f, set }) {
     <>
       <p className="fc-nota fc-nota-topo">
         Marque as perícias que já estão na sua ficha. <b>1 clique</b> = proficiente, <b>2 cliques</b> = especialização (★), <b>3</b> = desmarca.
-        {' '}<strong>Hacking</strong> é a perícia nova da campanha (Inteligência).
+        {' '}As marcadas como <strong>novo</strong> são da campanha: {PERICIAS.filter((p) => p.novo).map((p) => p.nome).join(', ')}.
       </p>
       <div className="fc-livres">
         {ATRIBUTOS.filter((a) => PERICIAS.some((p) => p.atr === a.id)).map((a) => (
@@ -100,8 +100,8 @@ function PericiasLivres({ f, set }) {
               const esp = tem && f.especialistas.includes(p.id)
               return (
                 <button
-                  key={p.id} type="button" onClick={() => clicar(p.id)}
-                  className={'fc-livre' + (tem ? ' on' : '') + (esp ? ' esp' : '') + (p.id === 'hacking' ? ' novo' : '')}
+                  key={p.id} type="button" onClick={() => clicar(p.id)} title={p.desc || ''}
+                  className={'fc-livre' + (tem ? ' on' : '') + (esp ? ' esp' : '') + (p.novo ? ' novo' : '')}
                 >
                   <i>{esp ? '★' : tem ? '●' : '○'}</i>
                   {p.nome}

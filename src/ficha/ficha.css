@@ -358,3 +358,4 @@
   .fh-cab .fh-nivel { display: none; }
   .fh-tags span { white-space: nowrap; }
 }
+.fh-per.novo span::after { content: 'novo'; margin-left: 6px; font: 600 8.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cor); border: 1px solid color-mix(in srgb, var(--cor) 60%, transparent); padding: 0 3px; vertical-align: 2px; }

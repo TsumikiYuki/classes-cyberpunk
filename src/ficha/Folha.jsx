@@ -94,7 +94,7 @@ export default function Folha({ f, calc, set }) {
             <div key={a.id} className="fh-grupo">
               <div className="fh-grupo-cab"><span>{a.nome}</span><b>{sinal(calc.mods[a.id])}</b></div>
               {lista.map((p) => (
-                <div key={p.id} className={'fh-per' + (p.prof ? ' prof' : '') + (p.esp ? ' esp' : '')} title={p.fontes.join(', ')}>
+                <div key={p.id} className={'fh-per' + (p.prof ? ' prof' : '') + (p.esp ? ' esp' : '') + (p.novo ? ' novo' : '')} title={[p.desc, p.fontes.join(', ')].filter(Boolean).join(' · ')}>
                   <span>{p.nome}{p.esp && <i>★</i>}</span>
                   <b>{sinal(p.valor)}</b>
                 </div>
