@@ -358,4 +358,33 @@
   .fh-cab .fh-nivel { display: none; }
   .fh-tags span { white-space: nowrap; }
 }
-.fh-per.novo span::after { content: 'novo'; margin-left: 6px; font: 600 8.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cor); border: 1px solid color-mix(in srgb, var(--cor) 60%, transparent); padding: 0 3px; vertical-align: 2px; }
+.fh-per.novo > span::after { content: 'novo'; margin-left: 6px; font: 600 8.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cor); border: 1px solid color-mix(in srgb, var(--cor) 60%, transparent); padding: 0 3px; vertical-align: 2px; }
+
+/* ---------- salvar como imagem ---------- */
+.fc-botoes .destaque { border-color: color-mix(in srgb, var(--cor) 60%, var(--linha2)); color: var(--cor); }
+.fc-botoes .destaque:hover { background: color-mix(in srgb, var(--cor) 14%, var(--bg2)); }
+.fc-botoes button:disabled { opacity: .6; cursor: wait; }
+.fc-export { position: fixed; left: -10000px; top: 0; pointer-events: none; }
+.fc-export-quadro { width: 860px; padding: 24px; background: #0a0b0e; }
+.fh-exportar .fh-pv-num button, .fh-exportar .fh-link { display: none; }
+.fh-exportar .fh-caracs a { border-bottom: 0; }
+.fh-rodape { order: 99; display: flex; justify-content: space-between; margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--linha2); font: 500 10.5px var(--mono); letter-spacing: .16em; color: var(--mudo); }
+.fh-rodape span:first-child { color: var(--cor); }
+
+/* ---------- (i) explicações ---------- */
+.info {
+  display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 6px; flex: none; vertical-align: 1px;
+  border: 1px solid var(--linha2); border-radius: 50%; color: var(--mudo); cursor: help;
+  font: italic 700 10px/1 Georgia, serif; text-transform: none; letter-spacing: 0; transition: color .12s, border-color .12s;
+}
+.info:hover, .info.aberto, .info:focus-visible { color: var(--cor); border-color: var(--cor); outline: none; }
+.info-balao {
+  position: fixed; z-index: 100; display: block; padding: 10px 12px; background: #0d0f14; border: 1px solid var(--linha2);
+  border-left: 2px solid var(--amarelo); box-shadow: 0 12px 30px rgba(0, 0, 0, .6);
+  font: 13px/1.5 var(--corpo); color: var(--txt2); text-align: left; text-transform: none; letter-spacing: 0; pointer-events: none;
+}
+.info-balao b { display: block; margin-bottom: 2px; font: 700 12px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--amarelo); }
+.fc-livre .info { margin-left: 4px; }
+.fc-livre.novo .info { margin-left: 4px; }
+.fc-livre.novo::after { margin-left: auto; }
+.fh-per > span { display: inline-flex; align-items: center; }

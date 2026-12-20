@@ -4,6 +4,7 @@ import {
   CONJUNTO_PADRAO, CUSTO_PONTOS, NOME_ARM, mod, sinal,
 } from '../data/ficha.js'
 import { custoCompra, lerFoto } from './calculo.js'
+import Info from './Info.jsx'
 
 function Bloco({ n, titulo, extra, children }) {
   return (
@@ -53,6 +54,7 @@ function Escolha({ titulo, qtd, de, valor, onChange, ocupadas, opcional }) {
             >
               {PERICIA[id].nome}
               <small>{NOME_ATR[PERICIA[id].atr].slice(0, 3).toUpperCase()}</small>
+              {PERICIA[id].desc && <Info titulo={PERICIA[id].nome} texto={PERICIA[id].desc} />}
             </button>
           )
         })}
@@ -105,6 +107,7 @@ function PericiasLivres({ f, set }) {
                 >
                   <i>{esp ? '★' : tem ? '●' : '○'}</i>
                   {p.nome}
+                  {p.desc && <Info titulo={p.nome} texto={p.desc} />}
                 </button>
               )
             })}
@@ -289,7 +292,7 @@ export default function Montar({ f, calc, set }) {
           <div className="fc-finais">
             {ATRIBUTOS.map((a) => (
               <label key={a.id} className={'fc-final' + (c.salv.includes(a.id) ? ' salv' : '')}>
-                <span>{a.nome}{c.salv.includes(a.id) && <i title="Resistência da classe">◆</i>}</span>
+                <span>{a.nome}{c.salv.includes(a.id) && <i title="Resistência da classe">◆</i>}<Info titulo={a.nome} texto={a.desc} /></span>
                 <input
                   type="number" min="1" max="30" value={f.base[a.id]}
                   onChange={(e) => set({ base: { ...f.base, [a.id]: Math.max(1, Math.min(30, Number(e.target.value) || 1)) } })}
@@ -327,7 +330,7 @@ export default function Montar({ f, calc, set }) {
               return (
                 <tr key={a.id} className={c.salv.includes(a.id) ? 'salv' : ''}>
                   <th>
-                    {a.nome}
+                    {a.nome}<Info titulo={a.nome} texto={a.desc} />
                     {c.salv.includes(a.id) && <i title="Resistência da classe">◆</i>}
                   </th>
                   <td>{controleBase(a.id)}</td>

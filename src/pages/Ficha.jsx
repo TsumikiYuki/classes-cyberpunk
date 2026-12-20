@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { toJpeg, toPng } from 'html-to-image'
 import { porId } from '../data/index.js'
 import { useFichas } from '../ficha/guardar.js'
 import { calcular } from '../ficha/calculo.js'
@@ -11,6 +12,8 @@ export default function Ficha() {
   const [vista, setVista] = useState('montar')
   const [confirmar, setConfirmar] = useState(false)
   const arquivo = useRef(null)
+  const imagem = useRef(null)
+  const [exportando, setExportando] = useState(null) // 'png' | 'jpg' | null
   const calc = useMemo(() => calcular(atual), [atual])
 
   useEffect(() => {
@@ -19,11 +22,38 @@ export default function Ficha() {
   }, [])
   useEffect(() => setConfirmar(false), [atual.id])
 
+  // Salvar como imagem: monta uma cópia da ficha fora da tela, com largura fixa, e fotografa.
+  useEffect(() => {
+    if (!exportando) return
+    let vivo = true
+    const quadro = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    ;(async () => {
+      try {
+        await document.fonts.ready
+        await quadro()
+        const no = imagem.current
+        const op = { pixelRatio: 2, backgroundColor: '#0a0b0e', cacheBust: true }
+        const url = exportando === 'png' ? await toPng(no, op) : await toJpeg(no, { ...op, quality: 0.92 })
+        const a = document.createElement('a')
+        a.href = url
+        a.download = nomeArquivo() + '.' + exportando
+        a.click()
+      } catch (e) {
+        console.error('Não deu pra gerar a imagem', e)
+      } finally {
+        if (vivo) setExportando(null)
+      }
+    })()
+    return () => { vivo = false }
+  }, [exportando])
+
+  const nomeArquivo = () => (atual.nome || 'ficha').replace(/[^\w\-À-ÿ ]/g, '').trim().replace(/\s+/g, '-') || 'ficha'
+
   const exportar = () => {
     const blob = new Blob([JSON.stringify(atual, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = (atual.nome || 'ficha').replace(/[^\w\-À-ÿ ]/g, '').trim().replace(/\s+/g, '-') + '.json'
+    a.download = nomeArquivo() + '.json'
     a.click()
     URL.revokeObjectURL(a.href)
   }
@@ -53,6 +83,12 @@ export default function Ficha() {
           <div className="fc-botoes">
             <button type="button" onClick={() => adicionar({})}>+ Nova</button>
             <button type="button" onClick={() => adicionar({ ...atual, nome: (atual.nome || 'Ficha') + ' (cópia)' })}>Duplicar</button>
+            <button type="button" className="destaque" disabled={!!exportando} onClick={() => setExportando('png')}>
+              {exportando === 'png' ? 'Gerando…' : '↓ PNG'}
+            </button>
+            <button type="button" className="destaque" disabled={!!exportando} onClick={() => setExportando('jpg')}>
+              {exportando === 'jpg' ? 'Gerando…' : '↓ JPG'}
+            </button>
             <button type="button" onClick={exportar}>Exportar</button>
             <button type="button" onClick={() => arquivo.current.click()}>Importar</button>
             <button type="button" onClick={() => window.print()}>Imprimir</button>
@@ -83,6 +119,14 @@ export default function Ficha() {
           <Folha f={atual} calc={calc} set={alterar} />
         </div>
       </div>
+
+      {exportando && (
+        <div className="fc-export" aria-hidden="true">
+          <div ref={imagem} className="fc-export-quadro">
+            <Folha f={atual} calc={calc} set={() => {}} exportar />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

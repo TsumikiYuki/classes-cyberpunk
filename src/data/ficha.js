@@ -2,41 +2,41 @@
 // e a seção Proficiências de cada classe). Se o manual mudar, mude aqui também.
 
 export const ATRIBUTOS = [
-  { id: 'for', nome: 'Força', abrev: 'FOR' },
-  { id: 'des', nome: 'Destreza', abrev: 'DES' },
-  { id: 'con', nome: 'Constituição', abrev: 'CON' },
-  { id: 'int', nome: 'Inteligência', abrev: 'INT' },
-  { id: 'sab', nome: 'Sabedoria', abrev: 'SAB' },
-  { id: 'car', nome: 'Carisma', abrev: 'CAR' },
+  { id: 'for', nome: 'Força', abrev: 'FOR', desc: 'Força bruta: bater, carregar, arrombar e aguentar o tranco. Usada em corpo a corpo e nas perícias físicas.' },
+  { id: 'des', nome: 'Destreza', abrev: 'DES', desc: 'Reflexo e mira. Usada nas armas de fogo, na CA de armadura leve, na iniciativa e pra se esquivar.' },
+  { id: 'con', nome: 'Constituição', abrev: 'CON', desc: 'Saúde e resistência do corpo. Soma nos PV de cada nível e no limite de implantes.' },
+  { id: 'int', nome: 'Inteligência', abrev: 'INT', desc: 'Raciocínio e estudo. Usada em Hacking, investigação e conhecimento.' },
+  { id: 'sab', nome: 'Sabedoria', abrev: 'SAB', desc: 'Percepção, instinto e cabeça fria. Define a Humanidade (Sabedoria × 5).' },
+  { id: 'car', nome: 'Carisma', abrev: 'CAR', desc: 'Presença e lábia. Usada pra convencer, mentir, intimidar e se apresentar.' },
 ]
 export const NOME_ATR = Object.fromEntries(ATRIBUTOS.map((a) => [a.id, a.nome]))
 
 // Pra criar uma perícia nova (ex.: uma de Força), é só pôr uma linha aqui.
 export const PERICIAS = [
-  { id: 'atletismo', nome: 'Atletismo', atr: 'for' },
+  { id: 'atletismo', nome: 'Atletismo', atr: 'for', desc: 'Correr, escalar, nadar e pular.' },
   // Perícias novas da campanha (marcadas com novo: true aparecem com a etiqueta "novo").
   { id: 'arrombamento', nome: 'Arrombamento', atr: 'for', novo: true, desc: 'Forçar porta, grade e cadeado na marra.' },
   { id: 'cromo', nome: 'Resistência de Cromo', atr: 'for', novo: true, desc: 'Aguentar sobrecarga de implante e choque de black ice.' },
   { id: 'carga', nome: 'Carga e Arrasto', atr: 'for', novo: true, desc: 'Carregar e arrastar peso: corpo, caixa, moto caída.' },
   { id: 'briga', nome: 'Briga de Rua', atr: 'for', novo: true, desc: 'Agarrar, derrubar e se soltar.' },
-  { id: 'acrobacia', nome: 'Acrobacia', atr: 'des' },
-  { id: 'furtividade', nome: 'Furtividade', atr: 'des' },
-  { id: 'prestidigitacao', nome: 'Prestidigitação', atr: 'des' },
-  { id: 'arcanismo', nome: 'Arcanismo', atr: 'int' },
+  { id: 'acrobacia', nome: 'Acrobacia', atr: 'des', desc: 'Equilíbrio, rolamentos e manobras ágeis.' },
+  { id: 'furtividade', nome: 'Furtividade', atr: 'des', desc: 'Passar sem ser visto nem ouvido.' },
+  { id: 'prestidigitacao', nome: 'Prestidigitação', atr: 'des', desc: 'Mão leve: bater carteira, esconder objeto, trocar chip sem ninguém ver.' },
+  { id: 'arcanismo', nome: 'Arcanismo', atr: 'int', desc: 'Conhecimento de ocultismo, lendas e coisas estranhas.' },
   { id: 'hacking', nome: 'Hacking', atr: 'int', novo: true, desc: 'Invadir sistemas e a Rede.' },
-  { id: 'historia', nome: 'História', atr: 'int' },
-  { id: 'investigacao', nome: 'Investigação', atr: 'int' },
-  { id: 'natureza', nome: 'Natureza', atr: 'int' },
-  { id: 'religiao', nome: 'Religião', atr: 'int' },
-  { id: 'adestrar', nome: 'Adestrar Animais', atr: 'sab' },
-  { id: 'intuicao', nome: 'Intuição', atr: 'sab' },
-  { id: 'medicina', nome: 'Medicina', atr: 'sab' },
-  { id: 'percepcao', nome: 'Percepção', atr: 'sab' },
-  { id: 'sobrevivencia', nome: 'Sobrevivência', atr: 'sab' },
-  { id: 'atuacao', nome: 'Atuação', atr: 'car' },
-  { id: 'enganacao', nome: 'Enganação', atr: 'car' },
-  { id: 'intimidacao', nome: 'Intimidação', atr: 'car' },
-  { id: 'persuasao', nome: 'Persuasão', atr: 'car' },
+  { id: 'historia', nome: 'História', atr: 'int', desc: 'Saber o passado da cidade, das corporações e das gangues.' },
+  { id: 'investigacao', nome: 'Investigação', atr: 'int', desc: 'Achar pistas, juntar provas e deduzir o que aconteceu.' },
+  { id: 'natureza', nome: 'Natureza', atr: 'int', desc: 'Clima, animais, plantas e as zonas tóxicas fora dos muros.' },
+  { id: 'religiao', nome: 'Religião', atr: 'int', desc: 'Igrejas, seitas e cultos de SP 2045.' },
+  { id: 'adestrar', nome: 'Adestrar Animais', atr: 'sab', desc: 'Acalmar e controlar animais.' },
+  { id: 'intuicao', nome: 'Intuição', atr: 'sab', desc: 'Sacar se alguém está mentindo ou o que está sentindo.' },
+  { id: 'medicina', nome: 'Medicina', atr: 'sab', desc: 'Estabilizar ferido, diagnosticar e instalar implante.' },
+  { id: 'percepcao', nome: 'Percepção', atr: 'sab', desc: 'Notar o que está em volta: barulho, emboscada, detalhe escondido.' },
+  { id: 'sobrevivencia', nome: 'Sobrevivência', atr: 'sab', desc: 'Rastrear, se orientar e se virar na rua ou fora da cidade.' },
+  { id: 'atuacao', nome: 'Atuação', atr: 'car', desc: 'Show, discurso, música e performance.' },
+  { id: 'enganacao', nome: 'Enganação', atr: 'car', desc: 'Mentir, blefar e disfarçar.' },
+  { id: 'intimidacao', nome: 'Intimidação', atr: 'car', desc: 'Ameaçar e botar medo.' },
+  { id: 'persuasao', nome: 'Persuasão', atr: 'car', desc: 'Convencer, negociar e fazer amizade.' },
 ]
 export const PERICIA = Object.fromEntries(PERICIAS.map((p) => [p.id, p]))
 const TODAS = PERICIAS.map((p) => p.id)
