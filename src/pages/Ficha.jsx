@@ -7,7 +7,7 @@ import Folha from '../ficha/Folha.jsx'
 import '../ficha/ficha.css'
 
 export default function Ficha() {
-  const { lista, atual, alterar, escolher, adicionar, apagar } = useFichas()
+  const { lista, atual, alterar, escolher, adicionar, apagar, cheio } = useFichas()
   const [vista, setVista] = useState('montar')
   const [confirmar, setConfirmar] = useState(false)
   const arquivo = useRef(null)
@@ -42,7 +42,7 @@ export default function Ficha() {
         <div>
           <div className="sobretitulo">// Ferramenta</div>
           <h1>Criador de ficha</h1>
-          <p className="fc-lede">Escolha classe, raça e atributos: o resto a ficha calcula sozinha. Tudo fica salvo neste navegador.</p>
+          <p className="fc-lede">Já tem personagem? Passe os números da sua ficha e o site completa o que é novo da campanha. Personagem novo? Monte do zero. Tudo fica salvo neste navegador.</p>
         </div>
         <div className="fc-arquivos">
           <select className="fc-sel" value={atual.id} onChange={(e) => escolher(e.target.value)} aria-label="Ficha aberta">
@@ -67,6 +67,8 @@ export default function Ficha() {
           </div>
         </div>
       </header>
+
+      {cheio && <p className="fc-cheio">O navegador ficou sem espaço pra salvar (fotos demais?). Exporte as fichas ou tire algumas fotos.</p>}
 
       <div className="fc-trocar" role="tablist">
         <button type="button" role="tab" aria-selected={vista === 'montar'} className={vista === 'montar' ? 'on' : ''} onClick={() => setVista('montar')}>Montar</button>

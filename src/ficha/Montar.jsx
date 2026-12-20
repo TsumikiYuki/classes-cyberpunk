@@ -3,7 +3,7 @@ import {
   ATRIBUTOS, NOME_ATR, PERICIAS, PERICIA, RACAS, CLASSES_FICHA, ARMADURAS, ARMAS,
   CONJUNTO_PADRAO, CUSTO_PONTOS, NOME_ARM, mod, sinal,
 } from '../data/ficha.js'
-import { custoCompra } from './calculo.js'
+import { custoCompra, lerFoto } from './calculo.js'
 
 function Bloco({ n, titulo, extra, children }) {
   return (
@@ -76,9 +76,71 @@ const rolar4d6 = () => {
   return d[1] + d[2] + d[3]
 }
 
+// Clique: sem perícia → proficiente → especialista → sem perícia.
+function PericiasLivres({ f, set }) {
+  const clicar = (id) => {
+    const tem = f.periciasLivres.includes(id)
+    const esp = f.especialistas.includes(id)
+    if (!tem) set({ periciasLivres: [...f.periciasLivres, id] })
+    else if (!esp) set({ especialistas: [...f.especialistas, id] })
+    else set({ periciasLivres: f.periciasLivres.filter((x) => x !== id), especialistas: f.especialistas.filter((x) => x !== id) })
+  }
+  return (
+    <>
+      <p className="fc-nota fc-nota-topo">
+        Marque as perícias que já estão na sua ficha. <b>1 clique</b> = proficiente, <b>2 cliques</b> = especialização (★), <b>3</b> = desmarca.
+        {' '}<strong>Hacking</strong> é a perícia nova da campanha (Inteligência).
+      </p>
+      <div className="fc-livres">
+        {ATRIBUTOS.filter((a) => PERICIAS.some((p) => p.atr === a.id)).map((a) => (
+          <div key={a.id} className="fc-livres-grupo">
+            <div className="fc-livres-cab">{a.nome}</div>
+            {PERICIAS.filter((p) => p.atr === a.id).map((p) => {
+              const tem = f.periciasLivres.includes(p.id)
+              const esp = tem && f.especialistas.includes(p.id)
+              return (
+                <button
+                  key={p.id} type="button" onClick={() => clicar(p.id)}
+                  className={'fc-livre' + (tem ? ' on' : '') + (esp ? ' esp' : '') + (p.id === 'hacking' ? ' novo' : '')}
+                >
+                  <i>{esp ? '★' : tem ? '●' : '○'}</i>
+                  {p.nome}
+                </button>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+export function Foto({ f, set, grande }) {
+  const mudar = (e) => {
+    const arq = e.target.files[0]
+    e.target.value = ''
+    if (arq) lerFoto(arq).then((foto) => set({ foto })).catch(() => {})
+  }
+  return (
+    <label className={'fc-foto' + (grande ? ' grande' : '') + (f.foto ? ' tem' : '')} title={f.foto ? 'Trocar foto' : 'Botar foto do personagem'}>
+      {f.foto ? <img src={f.foto} alt={'Foto de ' + (f.nome || 'personagem')} /> : (
+        <span className="fc-foto-vazia">
+          <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+            <path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+          <small>Botar foto</small>
+        </span>
+      )}
+      <input type="file" accept="image/*" hidden onChange={mudar} />
+    </label>
+  )
+}
+
 export default function Montar({ f, calc, set }) {
   const r = calc.raca
   const c = CLASSES_FICHA[f.classe]
+  const transferir = f.modo === 'transferir'
 
   const trocarClasse = (id) => set({ classe: id, periciasClasse: [], especialistas: [] })
   const trocarRaca = (id) => set({ raca: id, vagasRaca: [], escolhaRaca: '', periciasRaca: [] })
@@ -129,8 +191,26 @@ export default function Montar({ f, calc, set }) {
 
   return (
     <div className="fc-montar">
+      <div className="fc-modos">
+        <button type="button" className={'fc-modo' + (transferir ? ' on' : '')} onClick={() => set({ modo: 'transferir' })}>
+          <small>// já tenho personagem</small>
+          <strong>Passar minha ficha</strong>
+          <span>Copie os números da sua ficha. O site completa o resto: Hacking, Humanidade, implantes, ataques.</span>
+        </button>
+        <button type="button" className={'fc-modo' + (!transferir ? ' on' : '')} onClick={() => set({ modo: 'criar' })}>
+          <small>// personagem novo</small>
+          <strong>Criar do zero</strong>
+          <span>Compra de pontos, bônus da raça e perícias da classe, passo a passo.</span>
+        </button>
+      </div>
+
       <Bloco n={1} titulo="Identidade">
-        <div className="fc-campos">
+        <div className="fc-id-linha">
+          <div className="fc-id-foto">
+            <Foto f={f} set={set} />
+            {f.foto && <button type="button" className="fc-mini-link" onClick={() => set({ foto: '' })}>tirar foto</button>}
+          </div>
+          <div className="fc-campos">
           <Campo rotulo="Nome do personagem" largo>
             <input value={f.nome} placeholder="Ex.: Abrobra" onChange={(e) => set({ nome: e.target.value })} />
           </Campo>
@@ -140,6 +220,7 @@ export default function Montar({ f, calc, set }) {
           <Campo rotulo="Antecedente">
             <input value={f.antecedente} placeholder="Bairro, gangue, corporação…" onChange={(e) => set({ antecedente: e.target.value })} />
           </Campo>
+          </div>
         </div>
 
         <div className="fc-sub">Classe</div>
@@ -172,9 +253,9 @@ export default function Montar({ f, calc, set }) {
           </div>
         </div>
 
-        {(r.asi.vagas.length > 0 || r.escolha) && (
+        {((!transferir && r.asi.vagas.length > 0) || r.escolha) && (
           <div className="fc-raca-op">
-            {r.asi.vagas.map((vaga, i) => {
+            {!transferir && r.asi.vagas.map((vaga, i) => {
               const outros = [...Object.keys(r.asi.fixo), ...f.vagasRaca.filter((_, j) => j !== i)]
               const opcoes = (vaga.de || ATRIBUTOS.map((a) => a.id)).filter((a) => !outros.includes(a))
               return (
@@ -202,6 +283,23 @@ export default function Montar({ f, calc, set }) {
         )}
       </Bloco>
 
+      {transferir ? (
+        <Bloco n={2} titulo="Atributos">
+          <p className="fc-nota fc-nota-topo">Digite os valores que estão na sua ficha (já com raça e níveis). O modificador e as resistências saem sozinhos.</p>
+          <div className="fc-finais">
+            {ATRIBUTOS.map((a) => (
+              <label key={a.id} className={'fc-final' + (c.salv.includes(a.id) ? ' salv' : '')}>
+                <span>{a.nome}{c.salv.includes(a.id) && <i title="Resistência da classe">◆</i>}</span>
+                <input
+                  type="number" min="1" max="30" value={f.base[a.id]}
+                  onChange={(e) => set({ base: { ...f.base, [a.id]: Math.max(1, Math.min(30, Number(e.target.value) || 1)) } })}
+                />
+                <b>{sinal(mod(calc.valores[a.id]))}</b>
+              </label>
+            ))}
+          </div>
+        </Bloco>
+      ) : (
       <Bloco
         n={2} titulo="Atributos"
         extra={f.metodo === 'compra' ? <span className={gasto === 27 ? 'ok' : gasto > 27 ? 'falta' : ''}>{27 - gasto} pontos sobrando</span> : null}
@@ -258,8 +356,10 @@ export default function Montar({ f, calc, set }) {
             : ' Os incrementos de nível aparecem quando a classe chega no primeiro Incremento no Valor de Habilidade.'}
         </p>
       </Bloco>
+      )}
 
       <Bloco n={3} titulo="Perícias">
+        {transferir ? <PericiasLivres f={f} set={set} /> : (<>
         {fixas.length > 0 && (
           <p className="fc-nota">Já vem com a classe: <strong>{fixas.map((p) => PERICIA[p].nome).join(', ')}</strong>.</p>
         )}
@@ -298,6 +398,7 @@ export default function Montar({ f, calc, set }) {
             </div>
           </div>
         )}
+        </>)}
       </Bloco>
 
       <Bloco n={4} titulo="Equipamento">
@@ -356,8 +457,11 @@ export default function Montar({ f, calc, set }) {
           <Campo rotulo="Bônus na iniciativa">
             <input type="number" value={f.bonusIniciativa} onChange={(e) => set({ bonusIniciativa: Number(e.target.value) || 0 })} />
           </Campo>
-          <Campo rotulo="Ajuste de PV (se rolou)">
-            <input type="number" value={f.ajustePV} onChange={(e) => set({ ajustePV: Number(e.target.value) || 0 })} />
+          <Campo rotulo="PV máximo da sua ficha">
+            <input
+              type="number" min="1" value={f.pvMaxManual ?? ''} placeholder={'calculado: ' + calc.pvCalc}
+              onChange={(e) => set({ pvMaxManual: e.target.value === '' ? null : Math.max(1, Number(e.target.value) || 1) })}
+            />
           </Campo>
           {!r.semHumanidade && (
             <Campo rotulo="Humanidade perdida">
@@ -369,7 +473,7 @@ export default function Montar({ f, calc, set }) {
           </Campo>
         </div>
         <p className="fc-nota">
-          PV usam a média fixa por nível (metade do dado + 1). Se a mesa rola, ponha a diferença em “Ajuste de PV”.
+          Se deixar o PV máximo em branco, o site usa a média fixa por nível (metade do dado + 1).
           {f.classe === 'solo' && ' Iniciativa Ameaçadora (Pontos de Combate) entra em “Bônus na iniciativa”.'}
         </p>
       </Bloco>

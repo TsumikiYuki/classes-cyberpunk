@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { porId } from '../data/index.js'
 import { ATRIBUTOS, sinal } from '../data/ficha.js'
+import { Foto } from './Montar.jsx'
 
 function Caixa({ rotulo, valor, sub, grande, className = '' }) {
   return (
@@ -21,14 +22,20 @@ export default function Folha({ f, calc, set }) {
   return (
     <article className="fh" style={{ '--cor': classe.cor }}>
       <header className="fh-cab">
+        <Foto f={f} set={set} grande />
         <div className="fh-id">
-          <span className="fh-rot">// net-id</span>
+          <span className="fh-rot">// net-id · SP-2045-{f.id.slice(0, 6).toUpperCase()}</span>
           <h2>{f.nome || 'Sem nome'}</h2>
           <p>
             {calc.raca.nome}{calc.traco ? ` (${calc.traco.nome})` : ''} ·{' '}
             <Link to={'/' + f.classe}>{classe.titulo}</Link> {f.nivel}
             {f.jogador && <> · <span className="fh-mudo">{f.jogador}</span></>}
           </p>
+          {f.antecedente && <p className="fh-antec">{f.antecedente}</p>}
+          <div className="fh-tags">
+            <span>Humanidade <b>{calc.humanidadeMax == null ? '—' : calc.humanidadeMax - f.humanidadePerdida}</b></span>
+            <span>Percepção passiva <b>{10 + calc.percepcao}</b></span>
+          </div>
         </div>
         <div className="fh-nivel"><small>NV</small>{String(f.nivel).padStart(2, '0')}</div>
       </header>

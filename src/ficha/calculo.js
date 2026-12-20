@@ -10,16 +10,17 @@ export function fichaNova(dados = {}) {
   return {
     id: Math.random().toString(36).slice(2, 10),
     nome: '', jogador: '', antecedente: '',
+    modo: 'transferir', foto: '',
     classe: 'solo', raca: 'humano', nivel: 1,
     metodo: 'compra',
     base: { for: 8, des: 8, con: 8, int: 8, sab: 8, car: 8 },
     padrao: { for: null, des: null, con: null, int: null, sab: null, car: null },
     vagasRaca: [], escolhaRaca: '',
     incrementos: ZERO(),
-    periciasClasse: [], periciasRaca: [], periciasAntecedente: [], especialistas: [],
+    periciasClasse: [], periciasRaca: [], periciasAntecedente: [], especialistas: [], periciasLivres: [],
     armadura: 'jaqueta', escudo: false, bonusCA: 0,
     armas: ['pistola-p'],
-    bonusIniciativa: 0, ajustePV: 0, pvAtual: null, humanidadePerdida: 0,
+    bonusIniciativa: 0, ajustePV: 0, pvMaxManual: null, pvAtual: null, humanidadePerdida: 0,
     notas: '',
     ...dados,
   }
@@ -56,6 +57,7 @@ export function custoCompra(base) {
 }
 
 export function valoresBase(f) {
+  if (f.modo === 'transferir') return f.base
   if (f.metodo === 'padrao') return Object.fromEntries(ATRIBUTOS.map((a) => [a.id, f.padrao[a.id] ?? 8]))
   return f.base
 }
@@ -63,6 +65,7 @@ export function valoresBase(f) {
 export function bonusRaca(f) {
   const r = RACA[f.raca]
   const b = ZERO()
+  if (f.modo === 'transferir') return b // a ficha já vem com os valores finais
   for (const [k, v] of Object.entries(r.asi.fixo)) b[k] += v
   r.asi.vagas.forEach((vaga, i) => { const a = f.vagasRaca[i]; if (a) b[a] += vaga.valor })
   return b
@@ -80,20 +83,23 @@ export function calcular(f) {
   const base = valoresBase(f)
   const br = bonusRaca(f)
   const valores = {}
-  for (const a of ATRIBUTOS) valores[a.id] = Math.min(20, base[a.id] + br[a.id] + (f.incrementos[a.id] || 0))
+  const transferir = f.modo === 'transferir'
+  for (const a of ATRIBUTOS) {
+    valores[a.id] = transferir ? base[a.id] : Math.min(20, base[a.id] + br[a.id] + (f.incrementos[a.id] || 0))
+  }
   const m = Object.fromEntries(ATRIBUTOS.map((a) => [a.id, mod(valores[a.id])]))
 
   // incrementos de nível disponíveis (2 pontos por "Incremento no Valor de Habilidade")
   const linhasAte = tab.linhas.filter((l) => l.nivel <= nivel)
   const asiTotal = 2 * linhasAte.filter((l) => l.caracs.some((x) => /Incremento no Valor/i.test(x))).length
   const asiUsado = Object.values(f.incrementos).reduce((s, v) => s + v, 0)
-  if (asiUsado > asiTotal) avisos.push(`Você usou ${asiUsado} pontos de incremento, mas no nível ${nivel} só tem ${asiTotal}.`)
+  if (!transferir && asiUsado > asiTotal) avisos.push(`Você usou ${asiUsado} pontos de incremento, mas no nível ${nivel} só tem ${asiTotal}.`)
 
-  if (f.metodo === 'compra') {
+  if (!transferir && f.metodo === 'compra') {
     const gasto = custoCompra(f.base)
     if (gasto > 27) avisos.push(`Compra de pontos passou do limite: ${gasto} de 27.`)
   }
-  r.asi.vagas.forEach((v, i) => { if (!f.vagasRaca[i]) avisos.push(`Escolha o atributo do bônus +${v.valor} da raça.`) })
+  if (!transferir) r.asi.vagas.forEach((v, i) => { if (!f.vagasRaca[i]) avisos.push(`Escolha o atributo do bônus +${v.valor} da raça.`) })
   if (r.escolha && !f.escolhaRaca) avisos.push(`Escolha o ${r.escolha.rotulo.toLowerCase()} da raça.`)
 
   // salvaguardas
@@ -106,26 +112,32 @@ export function calcular(f) {
   // perícias
   const fontes = {}
   const marca = (id, fonte) => { (fontes[id] ||= []).push(fonte) }
-  ;(c.pericias.fixas || []).forEach((p) => marca(p, 'Classe'))
-  f.periciasClasse.forEach((p) => marca(p, 'Classe'))
-  f.periciasRaca.forEach((p) => marca(p, 'Raça'))
-  f.periciasAntecedente.forEach((p) => marca(p, 'Antecedente'))
+  if (transferir) {
+    f.periciasLivres.forEach((p) => marca(p, 'Ficha'))
+  } else {
+    ;(c.pericias.fixas || []).forEach((p) => marca(p, 'Classe'))
+    f.periciasClasse.forEach((p) => marca(p, 'Classe'))
+    f.periciasRaca.forEach((p) => marca(p, 'Raça'))
+    f.periciasAntecedente.forEach((p) => marca(p, 'Antecedente'))
+  }
   const pericias = PERICIAS.map((p) => {
     const tem = !!fontes[p.id]
     const esp = tem && f.especialistas.includes(p.id)
     return { ...p, prof: tem, esp, fontes: fontes[p.id] || [], valor: m[p.atr] + (esp ? 2 * prof : tem ? prof : 0) }
   })
-  if (f.periciasClasse.length < c.pericias.qtd) avisos.push(`Faltam ${c.pericias.qtd - f.periciasClasse.length} perícia(s) da classe.`)
-  if (r.pericias && !r.pericias.opcional && f.periciasRaca.length < r.pericias.qtd)
+  if (!transferir && f.periciasClasse.length < c.pericias.qtd) avisos.push(`Faltam ${c.pericias.qtd - f.periciasClasse.length} perícia(s) da classe.`)
+  if (!transferir && r.pericias && !r.pericias.opcional && f.periciasRaca.length < r.pericias.qtd)
     avisos.push(`Faltam ${r.pericias.qtd - f.periciasRaca.length} perícia(s) da raça.`)
-  if (f.periciasAntecedente.length < 2) avisos.push(`Faltam ${2 - f.periciasAntecedente.length} perícia(s) do antecedente.`)
+  if (!transferir && f.periciasAntecedente.length < 2) avisos.push(`Faltam ${2 - f.periciasAntecedente.length} perícia(s) do antecedente.`)
   const repetidas = Object.entries(fontes).filter(([, v]) => v.length > 1).map(([k]) => PERICIAS.find((p) => p.id === k).nome)
   if (repetidas.length) avisos.push(`Perícia repetida (troque uma das fontes): ${repetidas.join(', ')}.`)
   const percepcao = pericias.find((p) => p.id === 'percepcao').valor
 
   // PV
   const medio = c.dado / 2 + 1
-  const pvMax = Math.max(1, c.dado + m.con + (nivel - 1) * Math.max(1, medio + m.con) + (Number(f.ajustePV) || 0))
+  const pvCalc = Math.max(1, c.dado + m.con + (nivel - 1) * Math.max(1, medio + m.con) + (Number(f.ajustePV) || 0))
+
+  const pvMax = f.pvMaxManual > 0 ? Number(f.pvMaxManual) : pvCalc
 
   // CA
   const arm = ARMADURA[f.armadura]
@@ -172,9 +184,29 @@ export function calcular(f) {
   return {
     raca: r, classe: c, nivel, prof, valores, mods: m, bonusRaca: br, base,
     asiTotal, asiUsado, salv, pericias, percepcao,
-    pvMax, dadosVida: `${nivel}d${c.dado}`, ca, caOrigem, armadura: arm, desloc,
+    pvMax, pvCalc, transferir, dadosVida: `${nivel}d${c.dado}`, ca, caOrigem, armadura: arm, desloc,
     iniciativa: m.des + (r.iniciativa || 0) + (Number(f.bonusIniciativa) || 0),
     armas, caracs, extras, traco, humanidadeMax, implantes, avisos,
     cdBrilho: 8 + prof + m.con,
   }
+}
+
+// Foto do personagem: reduz pra no máximo 640 px e guarda como JPEG dentro da ficha.
+export function lerFoto(arquivo) {
+  return new Promise((ok, erro) => {
+    const img = new Image()
+    const url = URL.createObjectURL(arquivo)
+    img.onload = () => {
+      const max = 640
+      const k = Math.min(1, max / Math.max(img.width, img.height))
+      const cv = document.createElement('canvas')
+      cv.width = Math.round(img.width * k)
+      cv.height = Math.round(img.height * k)
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height)
+      URL.revokeObjectURL(url)
+      ok(cv.toDataURL('image/jpeg', 0.85))
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); erro(new Error('imagem inválida')) }
+    img.src = url
+  })
 }

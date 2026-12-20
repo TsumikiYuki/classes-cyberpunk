@@ -17,7 +17,10 @@ function ler() {
 
 export function useFichas() {
   const [estado, setEstado] = useState(ler)
-  useEffect(() => { localStorage.setItem(CHAVE, JSON.stringify(estado)) }, [estado])
+  const [cheio, setCheio] = useState(false)
+  useEffect(() => {
+    try { localStorage.setItem(CHAVE, JSON.stringify(estado)); setCheio(false) } catch { setCheio(true) }
+  }, [estado])
 
   const atual = estado.lista.find((f) => f.id === estado.atual) || estado.lista[0]
 
@@ -37,5 +40,5 @@ export function useFichas() {
     return { lista, atual: lista[0].id }
   })
 
-  return { lista: estado.lista, atual, alterar, escolher, adicionar, apagar }
+  return { lista: estado.lista, atual, alterar, escolher, adicionar, apagar, cheio }
 }
