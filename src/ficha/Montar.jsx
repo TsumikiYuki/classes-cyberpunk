@@ -467,7 +467,7 @@ export default function Montar({ f, calc, set }) {
             />
           </Campo>
           {!r.semHumanidade && (
-            <Campo rotulo="Humanidade perdida">
+            <Campo rotulo="Humanidade perdida fora o cromo">
               <input type="number" min="0" value={f.humanidadePerdida} onChange={(e) => set({ humanidadePerdida: Math.max(0, Number(e.target.value) || 0) })} />
             </Campo>
           )}

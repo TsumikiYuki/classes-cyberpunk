@@ -4,6 +4,7 @@ import { ATRIBUTOS, sinal } from '../data/ficha.js'
 import { Foto } from './Montar.jsx'
 import Info from './Info.jsx'
 import Editavel from './Editavel.jsx'
+import { Condicoes, Municao, Cromo, Grana, Contatos } from './Extras.jsx'
 
 function Caixa({ rotulo, valor, sub, grande, className = '' }) {
   return (
@@ -47,7 +48,7 @@ export default function Folha({ f, calc, set, exportar }) {
       else { if (v != null) novo['valor.' + id] = v; set({ editados: novo }) }
     },
   })
-  const humanidade = calc.humanidadeMax == null ? '—' : calc.humanidadeMax - f.humanidadePerdida
+  const humanidade = calc.humanidadeAtual == null ? '—' : calc.humanidadeAtual
 
   return (
     <article className={'fh' + (exportar ? ' fh-exportar' : '')} style={{ '--cor': classe.cor }}>
@@ -101,6 +102,8 @@ export default function Folha({ f, calc, set, exportar }) {
         </div>
         <Caixa rotulo="Deslocamento" valor={E('desloc', calc.desloc + ' m')} />
       </div>
+
+      <Condicoes f={f} set={set} exportar={exportar} pvAtual={pvAtual} />
 
       <div className="fh-meio">
         <Caixa rotulo="Dados de vida" valor={E('dadosVida', calc.dadosVida)} />
@@ -177,11 +180,16 @@ export default function Folha({ f, calc, set, exportar }) {
                     {!a.prof && <span className="ruim">sem proficiência</span>}
                   </div>
                 )}
+                <Municao arma={a} f={f} set={set} exportar={exportar} />
               </div>
             ))}
           </div>
         </>
       )}
+
+      <Cromo f={f} set={set} calc={calc} exportar={exportar} />
+      <Grana f={f} set={set} exportar={exportar} />
+      <Contatos f={f} set={set} exportar={exportar} />
 
       <div className="fh-sec">Características da classe</div>
       <ul className="fh-caracs">

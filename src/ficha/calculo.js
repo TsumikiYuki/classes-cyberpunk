@@ -22,6 +22,8 @@ export function fichaNova(dados = {}) {
     armas: ['pistola-p'],
     bonusIniciativa: 0, ajustePV: 0, pvMaxManual: null, pvAtual: null, humanidadePerdida: 0,
     notas: '', editados: {},
+    cromo: [], eb: 0, inventario: [], municao: {}, contatos: [],
+    condicoes: [], exaustao: 0, morte: { ok: 0, falha: 0 },
     ...dados,
   }
 }
@@ -186,13 +188,19 @@ export function calcular(f) {
 
   const humanidadeMax = r.semHumanidade ? null : valores.sab * 5
   const implantes = Math.max(2, prof + m.con)
+  // Cromo instalado: cada implante tira Humanidade (Genético perde o dobro).
+  const multCromo = f.raca === 'genetico' ? 2 : 1
+  const perdaCromo = (f.cromo || []).reduce((s, c) => s + (Number(c.hum) || 0) * multCromo, 0)
+  const humanidadeAtual = humanidadeMax == null ? null : humanidadeMax - perdaCromo - (Number(f.humanidadePerdida) || 0)
+  if ((f.cromo || []).length > implantes) avisos.push(`Cromo demais: ${f.cromo.length} implantes, mas o limite é ${implantes}.`)
+  if (humanidadeAtual != null && humanidadeAtual <= 0) avisos.push('Humanidade zerada: ciberpsicose!')
 
   return {
     raca: r, classe: c, nivel, prof, valores, mods: m, bonusRaca: br, base,
     asiTotal, asiUsado, salv, pericias, percepcao,
     pvMax, pvCalc, transferir, dadosVida: `${nivel}d${c.dado}`, ca, caOrigem, armadura: arm, desloc,
     iniciativa: m.des + (r.iniciativa || 0) + (Number(f.bonusIniciativa) || 0),
-    armas, caracs, extras, traco, humanidadeMax, implantes, avisos,
+    armas, caracs, extras, traco, humanidadeMax, humanidadeAtual, perdaCromo, multCromo, implantes, avisos,
     cdBrilho: 8 + prof + m.con,
   }
 }
