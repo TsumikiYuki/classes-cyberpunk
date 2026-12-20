@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { porId } from '../data/index.js'
 import { ATRIBUTOS, sinal } from '../data/ficha.js'
@@ -16,7 +17,22 @@ function Caixa({ rotulo, valor, sub, grande, className = '' }) {
   )
 }
 
-export default function Folha({ f, calc, set, exportar, fundo, semArte }) {
+export default function Folha({ f, calc, set, exportar, fundo, fundo2, semArte }) {
+  // arte por parte: a parte 2 (perícias pra baixo) pode ter outra arte. Mede onde a parte 2 começa.
+  const folha = useRef(null)
+  const [corte, setCorte] = useState(null)
+  const separado = !exportar && fundo2 && fundo2 !== fundo
+  useLayoutEffect(() => {
+    if (!separado || !folha.current) return setCorte(null)
+    const medir = () => {
+      const sec = folha.current?.querySelector('.fh-parte2')
+      if (sec) setCorte(sec.offsetTop - 14)
+    }
+    medir()
+    const ro = new ResizeObserver(medir)
+    ro.observe(folha.current)
+    return () => ro.disconnect()
+  }, [separado])
   const classe = porId[f.classe]
   const pvAtual = f.pvAtual == null ? calc.pvMax : Math.min(f.pvAtual, calc.pvMax)
   const mudarPV = (n) => set({ pvAtual: Math.max(0, Math.min(calc.pvMax, n)) })
@@ -55,13 +71,14 @@ export default function Folha({ f, calc, set, exportar, fundo, semArte }) {
   const humanidade = calc.humanidadeAtual == null ? '—' : calc.humanidadeAtual
 
   return (
-    <article className={'fh' + (exportar ? ' fh-exportar' : '') + (fundo ? ' com-fundo' : '') + (semArte ? ' transparente' : '')} style={{ '--cor': classe.cor }}>
+    <article ref={folha} className={'fh' + (exportar ? ' fh-exportar' : '') + (fundo ? ' com-fundo' : '') + (semArte ? ' transparente' : '')} style={{ '--cor': classe.cor }}>
       {fundo && (
         <div className="fh-fundo" aria-hidden="true">
-          <div className="fh-fundo-pino">
-            {!semArte && <img src={fundo} alt="" />}
-            <i style={{ opacity: (f.fundoEscuro ?? 55) / 100 }} />
-          </div>
+          {!semArte && (separado && corte != null ? <>
+            <div className="fh-fundo-arte" style={{ backgroundImage: `url("${fundo}")`, height: corte }} />
+            <div className="fh-fundo-arte" style={{ backgroundImage: `url("${fundo2}")`, top: corte }} />
+          </> : <div className="fh-fundo-arte" style={{ backgroundImage: `url("${fundo}")` }} />)}
+          <i style={{ opacity: (f.fundoEscuro ?? 55) / 100 }} />
         </div>
       )}
       <header className={'fh-cab' + (exportar === 2 ? ' compacto' : '')}>
@@ -145,7 +162,7 @@ export default function Folha({ f, calc, set, exportar, fundo, semArte }) {
       </>}
 
       {v2 && <>
-      <div className="fh-sec">Perícias</div>
+      <div className="fh-sec fh-parte2">Perícias</div>
       <div className="fh-pericias">
         {ATRIBUTOS.map((a) => {
           const lista = calc.pericias.filter((p) => p.atr === a.id)

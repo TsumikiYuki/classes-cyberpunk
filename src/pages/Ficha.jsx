@@ -20,17 +20,25 @@ export default function Ficha() {
   const calc = useMemo(() => calcular(atual), [atual])
 
   // arte de fundo da ficha aberta (fica no IndexedDB)
+  // parte 1 = status/atributos, parte 2 = perícias pra baixo (null = mesma arte da parte 1)
   const [fundo, setFundoEstado] = useState(null)
+  const [fundo2, setFundo2Estado] = useState(null)
   useEffect(() => {
     let vivo = true
-    setFundoEstado(null)
+    setFundoEstado(null); setFundo2Estado(null)
     lerFundo(atual.id).then((u) => vivo && setFundoEstado(u || null))
+    lerFundo(atual.id + ':2').then((u) => vivo && setFundo2Estado(u || null))
     return () => { vivo = false }
   }, [atual.id])
-  const setFundo = (url) => {
-    setFundoEstado(url)
-    if (url) salvarFundo(atual.id, url).catch(() => {})
-    else apagarFundo(atual.id).catch(() => {})
+  const guardar = (chave, url) => (url ? salvarFundo(chave, url) : apagarFundo(chave)).catch(() => {})
+  const setFundo = (url, parte = 1) => {
+    if (parte === 2) { setFundo2Estado(url); guardar(atual.id + ':2', url); return }
+    setFundoEstado(url); guardar(atual.id, url)
+    if (!url) { setFundo2Estado(null); guardar(atual.id + ':2', null) }
+  }
+  const copiarFundos = (id) => {
+    if (fundo) salvarFundo(id, fundo).catch(() => {})
+    if (fundo2) salvarFundo(id + ':2', fundo2).catch(() => {})
   }
 
   useEffect(() => {
@@ -57,7 +65,7 @@ export default function Ficha() {
             const frente = await toCanvas(no, { pixelRatio: 1, cacheBust: true })
             const r0 = no.getBoundingClientRect()
             const r1 = no.querySelector('.fh').getBoundingClientRect()
-            const blob = await montarGif(frente, { x: r1.left - r0.left, y: r1.top - r0.top, w: r1.width, h: r1.height }, fundo)
+            const blob = await montarGif(frente, { x: r1.left - r0.left, y: r1.top - r0.top, w: r1.width, h: r1.height }, n === 2 ? (fundo2 || fundo) : fundo)
             url = URL.createObjectURL(blob)
             setTimeout(() => URL.revokeObjectURL(url), 10000)
           } else {
@@ -81,7 +89,7 @@ export default function Ficha() {
   const nomeArquivo = () => (atual.nome || 'ficha').replace(/[^\w\-À-ÿ ]/g, '').trim().replace(/\s+/g, '-') || 'ficha'
 
   const exportar = () => {
-    const blob = new Blob([JSON.stringify(fundo ? { ...atual, fundo } : atual, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(fundo ? { ...atual, fundo, ...(fundo2 ? { fundo2 } : {}) } : atual, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = nomeArquivo() + '.json'
@@ -93,9 +101,10 @@ export default function Ficha() {
     if (!arq) return
     arq.text().then((t) => {
       try {
-        const { fundo: arte, ...dados } = JSON.parse(t)
+        const { fundo: arte, fundo2: arte2, ...dados } = JSON.parse(t)
         const nova = adicionar(dados)
         if (arte && nova) salvarFundo(nova, arte).then(() => setFundoEstado(arte)).catch(() => {})
+        if (arte2 && nova) salvarFundo(nova + ':2', arte2).then(() => setFundo2Estado(arte2)).catch(() => {})
       } catch { /* arquivo inválido: ignora */ }
     })
     e.target.value = ''
@@ -117,7 +126,7 @@ export default function Ficha() {
           </select>
           <div className="fc-botoes">
             <button type="button" onClick={() => adicionar({})}>+ Nova</button>
-            <button type="button" onClick={() => { const id = adicionar({ ...atual, nome: (atual.nome || 'Ficha') + ' (cópia)' }); if (fundo) salvarFundo(id, fundo).catch(() => {}) }}>Duplicar</button>
+            <button type="button" onClick={() => { const id = adicionar({ ...atual, nome: (atual.nome || 'Ficha') + ' (cópia)' }); copiarFundos(id) }}>Duplicar</button>
             <button type="button" className="destaque" disabled={!!exportando} onClick={() => setExportando('png')}>
               {exportando === 'png' ? 'Gerando…' : '↓ PNG'}
             </button>
@@ -152,9 +161,9 @@ export default function Ficha() {
       </div>
 
       <div className={'fc-corpo vista-' + vista}>
-        <Montar f={atual} calc={calc} set={alterar} fundo={fundo} setFundo={setFundo} />
+        <Montar f={atual} calc={calc} set={alterar} fundo={fundo} fundo2={fundo2} setFundo={setFundo} />
         <div className="fc-folha-col">
-          <Folha f={atual} calc={calc} set={alterar} fundo={fundo} />
+          <Folha f={atual} calc={calc} set={alterar} fundo={fundo} fundo2={fundo2} />
         </div>
       </div>
 
@@ -162,7 +171,7 @@ export default function Ficha() {
         <div className="fc-export" aria-hidden="true">
           {[[1, imagem1], [2, imagem2]].map(([n, ref]) => (
             <div key={n} ref={ref} className={'fc-export-quadro' + (exportando === 'gif' ? ' gif' : '')}>
-              <Folha f={atual} calc={calc} set={() => {}} exportar={n} fundo={fundo} semArte={exportando === 'gif'} />
+              <Folha f={atual} calc={calc} set={() => {}} exportar={n} fundo={n === 2 ? (fundo2 || fundo) : fundo} semArte={exportando === 'gif'} />
             </div>
           ))}
         </div>

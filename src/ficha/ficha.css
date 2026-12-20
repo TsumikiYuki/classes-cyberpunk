@@ -502,8 +502,6 @@
 .fc-fundo-ctrl input[type=range] { width: 100%; accent-color: var(--cor); padding: 0; border: 0; box-shadow: none; }
 
 .fh-fundo { position: absolute; inset: 0; z-index: 0; overflow: hidden; overflow: clip; pointer-events: none; }
-.fh-fundo img { width: 100%; height: 100%; object-fit: cover; }
-.fh-fundo i { position: absolute; inset: 0; background: linear-gradient(180deg, #07080b 0%, transparent 18%, transparent 70%, #07080b 100%), #07080b; }
 .fh.com-fundo > :not(.fh-fundo) { position: relative; z-index: 1; }
 .fh.com-fundo { background-image: none; }
 /* quadros quase opacos por cima da arte: a arte aparece nas bordas e nos vãos, nunca atrás dos números */
@@ -530,9 +528,9 @@
 .fc-fundo-mini small { position: absolute; right: 3px; bottom: 3px; padding: 0 3px; background: rgba(0, 0, 0, .75); font: 600 8.5px var(--mono); color: var(--cor); }
 /* A arte fica do tamanho da tela (papel de parede) e parada enquanto a ficha rola por cima,
    em vez de esticar pela altura inteira da ficha (que dava um zoom enorme). */
-.fh-fundo-pino { position: sticky; top: 0; height: calc(100vh - var(--topo) - 32px); max-height: 100%; overflow: hidden; }
-.fh-fundo-pino img { width: 100%; height: 100%; object-fit: cover; }
-.fh-fundo-pino i { position: absolute; inset: 0; background: #07080b; }
-.fh-fundo > i, .fh-fundo > img { display: none; }
-@media (max-width: 1320px) { .fh-fundo-pino { top: calc(var(--topo) + 56px); height: calc(100vh - var(--topo) - 56px); } }
-.fh-exportar .fh-fundo-pino { position: absolute; inset: 0; height: auto; max-height: none; }
+.fh-fundo-arte { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-repeat: repeat-y; background-size: 100% auto; background-position: center top; }
+.fh-fundo > i { display: block; position: absolute; inset: 0; background: #07080b; }
+
+.fc-fundo-partes { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.fc-fundo-partes button { padding: 6px 10px; font: 600 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--txt2); background: var(--bg); border: 1px solid var(--linha2); }
+.fc-fundo-partes button.on { color: var(--cor); border-color: var(--cor); box-shadow: inset 0 -2px 0 var(--cor); }

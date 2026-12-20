@@ -50,11 +50,10 @@ function enxugar(quadros) {
   return out
 }
 
-function cobrir(ctx, src, x, y, w, h) {
-  const sw = src.width, sh = src.height
-  const k = Math.max(w / sw, h / sh)
-  const dw = sw * k, dh = sh * k
-  ctx.drawImage(src, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh)
+// a arte ocupa a largura do cartão no tamanho original dela e se repete pra baixo (igual ao site)
+function repetir(ctx, src, x, y, w, h) {
+  const dh = src.height * (w / src.width)
+  for (let yy = y; yy < y + h; yy += dh) ctx.drawImage(src, x, yy, w, dh)
 }
 
 // frente: canvas da ficha com fundo transparente. cartao: retângulo da ficha dentro da frente.
@@ -78,7 +77,7 @@ export async function montarGif(frente, cartao, fundo, corFundo = '#0a0b0e') {
       ctx.beginPath()
       ctx.moveTo(x, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w, y + h)
       ctx.lineTo(x + c, y + h); ctx.lineTo(x, y + h - c); ctx.closePath(); ctx.clip()
-      cobrir(ctx, q.img, x, y, w, h)
+      repetir(ctx, q.img, x, y, w, h)
       ctx.restore()
     }
     ctx.drawImage(frente, 0, 0)

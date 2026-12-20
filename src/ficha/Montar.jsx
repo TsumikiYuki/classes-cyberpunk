@@ -143,22 +143,31 @@ export function Foto({ f, set, grande }) {
   )
 }
 
-function Fundo({ f, set, fundo, setFundo }) {
+function Fundo({ f, set, fundo, fundo2, setFundo }) {
   const [erro, setErro] = useState('')
+  const [parte, setParte] = useState(1)
+  const atual = parte === 2 ? fundo2 : fundo
+  const trocar = (url) => setFundo(url, parte)
   const mudar = (e) => {
     const arq = e.target.files[0]
     e.target.value = ''
     if (!arq) return
     setErro('')
-    prepararFundo(arq).then(setFundo).catch((x) => setErro(x.message || 'Não deu pra abrir essa imagem.'))
+    prepararFundo(arq).then(trocar).catch((x) => setErro(x.message || 'Não deu pra abrir essa imagem.'))
   }
   const escuro = f.fundoEscuro ?? 55
   return (
     <div className="fc-fundo">
       <div className="fc-sub">Arte de fundo da ficha</div>
+      {fundo && (
+        <div className="fc-fundo-partes" role="tablist">
+          <button type="button" className={parte === 1 ? 'on' : ''} onClick={() => setParte(1)}>Parte 1 · status</button>
+          <button type="button" className={parte === 2 ? 'on' : ''} onClick={() => setParte(2)}>Parte 2 · perícias{fundo2 ? '' : ' (igual)'}</button>
+        </div>
+      )}
       <div className="fc-fundo-linha">
-        <label className={'fc-fundo-prev' + (fundo ? ' tem' : '')}>
-          {fundo ? <img src={fundo} alt="Arte de fundo" /> : <span>+ Subir a sua<small>imagem ou GIF</small></span>}
+        <label className={'fc-fundo-prev' + (atual ? ' tem' : '')}>
+          {atual ? <img src={atual} alt="Arte de fundo" /> : parte === 2 ? <span>Mesma da parte 1<small>ou escolha outra</small></span> : <span>+ Subir a sua<small>imagem ou GIF</small></span>}
           <input type="file" accept="image/*" hidden onChange={mudar} />
         </label>
         {fundo && (
@@ -167,15 +176,17 @@ function Fundo({ f, set, fundo, setFundo }) {
               <span>Escurecer a arte · {escuro}%</span>
               <input type="range" min="30" max="90" step="5" value={escuro} onChange={(e) => set({ fundoEscuro: Number(e.target.value) })} />
             </label>
-            <button type="button" className="fc-mini-link" onClick={() => setFundo(null)}>tirar arte de fundo</button>
+            {parte === 1
+              ? <button type="button" className="fc-mini-link" onClick={() => setFundo(null)}>tirar arte de fundo</button>
+              : fundo2 && <button type="button" className="fc-mini-link" onClick={() => setFundo(null, 2)}>usar a mesma da parte 1</button>}
           </div>
         )}
       </div>
       <div className="fc-fundos-prontos">
         {FUNDOS.map((x) => (
           <button
-            key={x.id} type="button" title={x.nome} onClick={() => setFundo(x.url)}
-            className={'fc-fundo-mini' + (fundo === x.url ? ' on' : '')}
+            key={x.id} type="button" title={x.nome} onClick={() => trocar(x.url)}
+            className={'fc-fundo-mini' + (atual === x.url ? ' on' : '')}
           >
             <img src={x.mini} alt={x.nome} loading="lazy" />
             {x.gif && <small>GIF</small>}
@@ -183,12 +194,12 @@ function Fundo({ f, set, fundo, setFundo }) {
         ))}
       </div>
       {erro && <p className="fc-nota falta">{erro}</p>}
-      <p className="fc-nota">Os quadros da ficha continuam escuros por cima da arte, então os números ficam sempre legíveis.</p>
+      <p className="fc-nota">A arte aparece no tamanho dela e se repete pela ficha. A parte 1 vai até os atributos; a parte 2 começa nas perícias (são as duas imagens que dá pra baixar). Os quadros continuam escuros por cima, então os números ficam legíveis.</p>
     </div>
   )
 }
 
-export default function Montar({ f, calc, set, fundo, setFundo }) {
+export default function Montar({ f, calc, set, fundo, fundo2, setFundo }) {
   const r = calc.raca
   const c = CLASSES_FICHA[f.classe]
   const transferir = f.modo === 'transferir'
@@ -332,7 +343,7 @@ export default function Montar({ f, calc, set, fundo, setFundo }) {
             )}
           </div>
         )}
-        <Fundo f={f} set={set} fundo={fundo} setFundo={setFundo} />
+        <Fundo f={f} set={set} fundo={fundo} fundo2={fundo2} setFundo={setFundo} />
       </Bloco>
 
       {transferir ? (
