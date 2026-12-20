@@ -58,8 +58,10 @@ export default function Folha({ f, calc, set, exportar, fundo, semArte }) {
     <article className={'fh' + (exportar ? ' fh-exportar' : '') + (fundo ? ' com-fundo' : '') + (semArte ? ' transparente' : '')} style={{ '--cor': classe.cor }}>
       {fundo && (
         <div className="fh-fundo" aria-hidden="true">
-          {!semArte && <img src={fundo} alt="" />}
-          <i style={{ opacity: (f.fundoEscuro ?? 55) / 100 }} />
+          <div className="fh-fundo-pino">
+            {!semArte && <img src={fundo} alt="" />}
+            <i style={{ opacity: (f.fundoEscuro ?? 55) / 100 }} />
+          </div>
         </div>
       )}
       <header className={'fh-cab' + (exportar === 2 ? ' compacto' : '')}>
