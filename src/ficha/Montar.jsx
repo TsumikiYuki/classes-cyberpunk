@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Deck from './Deck.jsx'
 import { classes } from '../data/index.js'
 import {
   ATRIBUTOS, NOME_ATR, PERICIAS, PERICIA, RACAS, CLASSES_FICHA, ARMADURAS, ARMAS,
@@ -551,6 +552,12 @@ export default function Montar({ f, calc, set, fundo, fundo2, setFundo }) {
           {f.classe === 'solo' && ' Iniciativa Ameaçadora (Pontos de Combate) entra em “Bônus na iniciativa”.'}
         </p>
       </Bloco>
+
+      {f.classe === 'netrunner' && (
+        <Bloco n={6} titulo="Cyberdeck" extra="programas, RAM e hacks">
+          <div className="fc-deck"><Deck f={f} set={set} calc={calc} /></div>
+        </Bloco>
+      )}
     </div>
   )
 }

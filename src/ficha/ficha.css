@@ -652,3 +652,4 @@
 .fh-exportar .dk-prog p { font-size: 14px; color: var(--txt); }
 .fh-exportar .dk-prog-cab b { font-size: 17px; }
 .fh-exportar .dk-ram b { font-size: 32px; }
+.fc-deck .dk > .fh-sec:first-child { display: none; }
