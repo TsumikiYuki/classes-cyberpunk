@@ -640,3 +640,15 @@
 .fh.com-fundo .dk-medidor, .fh.com-fundo .dk-nums, .fh.com-fundo .dk-prog, .fh.com-fundo .dk-loja, .fh.com-fundo .dk-opcao { background: rgba(14, 16, 21, .92); }
 @media (max-width: 560px) { .dk-painel { grid-template-columns: repeat(3, 1fr); } .dk-nums { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } }
 .fh-exportar .dk-painel { grid-template-columns: repeat(3, 1fr); } .fh-exportar .dk-nums { grid-column: 1 / -1; flex-direction: row; justify-content: space-around; }
+.dk-abas { display: flex; flex-wrap: wrap; gap: 4px; }
+.dk-abas button { padding: 4px 10px; background: var(--bg2); border: 1px solid var(--linha2); color: var(--txt2); font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+.dk-abas button.on { color: var(--cor); border-color: var(--cor); }
+.dk-opcao em { white-space: nowrap; }
+.dk-opcao.on em { color: #2fe39a; }
+.dk .dk-sub .ex-tag.mais { padding: 5px 12px; font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .05em; border-style: solid; border-color: var(--cor); }
+.fh-link.forte { font-weight: 600; color: var(--cor); }
+.dk { scroll-margin-top: 20px; }
+/* 3ª imagem: o cyberdeck mais legível */
+.fh-exportar .dk-prog p { font-size: 14px; color: var(--txt); }
+.fh-exportar .dk-prog-cab b { font-size: 17px; }
+.fh-exportar .dk-ram b { font-size: 32px; }

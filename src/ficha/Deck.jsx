@@ -55,6 +55,7 @@ export default function Deck({ f, set, calc, exportar }) {
   const todos = useMemo(listaProgramas, [])
   const [aberto, setAberto] = useState(false)
   const [filtro, setFiltro] = useState('')
+  const [aba, setAba] = useState('')
   const [aviso, setAviso] = useState('')
 
   const nivel = calc.nivel
@@ -88,7 +89,8 @@ export default function Deck({ f, set, calc, exportar }) {
   const aprender = (id) => mudar({ programas: dk.programas.includes(id) ? dk.programas.filter((x) => x !== id) : [...dk.programas, id] })
   const mudarMeu = (id, k, v) => mudar({ meus: dk.meus.map((x) => (x.id === id ? { ...x, [k]: v } : x)) })
 
-  const lista = todos.filter((p) => !filtro || norm(p.nome + ' ' + p.efeito + ' ' + p.grupo).includes(norm(filtro)))
+  const grupos = [...new Set(todos.map((p) => p.grupo))]
+  const lista = todos.filter((p) => (!aba || p.grupo === aba) && (!filtro || norm(p.nome + ' ' + p.efeito + ' ' + p.grupo).includes(norm(filtro))))
 
   return (
     <section className="dk">
@@ -141,20 +143,24 @@ export default function Deck({ f, set, calc, exportar }) {
 
       <div className="dk-sub">
         Programas conhecidos <small className={'ex-conta' + (conhecidosMax && qtd > conhecidosMax ? ' demais' : '')}>{qtd}/{conhecidosMax || '—'}</small>
-        {!exportar && <button type="button" className="ex-tag mais" onClick={() => setAberto((a) => !a)}>{aberto ? 'fechar lista' : '+ aprender programa'}</button>}
+        {!exportar && <button type="button" className="ex-tag mais" onClick={() => setAberto((a) => !a)}>{aberto ? 'fechar lista' : '+ adicionar programa'}</button>}
       </div>
 
       {!exportar && aberto && (
         <div className="dk-loja">
-          <input className="ex-in" placeholder="Buscar programa, efeito, Rua, Sem Fio…" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
+          <div className="dk-abas">
+            <button type="button" className={!aba ? 'on' : ''} onClick={() => setAba('')}>Todos</button>
+            {grupos.map((g) => <button key={g} type="button" className={aba === g ? 'on' : ''} onClick={() => setAba(g)}>{g.replace(/^Programas (de )?/, '')}</button>)}
+          </div>
+          <input className="ex-in" placeholder="Buscar pelo nome ou efeito…" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
           <div className="dk-loja-lista">
             {lista.map((p) => {
               const tem = dk.programas.includes(p.id)
               const cedo = p.min > nivel
               return (
                 <button key={p.id} type="button" className={'dk-opcao' + (tem ? ' on' : '')} disabled={cedo && !tem} onClick={() => aprender(p.id)} title={p.efeito}>
-                  <span><b>{p.nome}</b> <i>{p.grupo.replace('Programas ', '')}{p.min > 1 ? ` · ${p.min}+` : ''}</i></span>
-                  <em>{p.ram} RAM</em>
+                  <span><b>{p.nome}</b> <i>{p.grupo.replace(/^Programas (de )?/, '')} · {p.ram} RAM</i></span>
+                  <em>{tem ? '✓ na ficha' : cedo ? `nível ${p.min}` : '+ adicionar'}</em>
                   <small>{p.efeito}</small>
                 </button>
               )

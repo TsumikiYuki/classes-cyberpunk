@@ -16,8 +16,10 @@ export default function Ficha() {
   const [subindo, setSubindo] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
   const arquivo = useRef(null)
-  const imagem1 = useRef(null)
-  const imagem2 = useRef(null)
+  const imagens = useRef([])
+  // imagens pra baixar: 1 = status, 2 = perícias e ataques, 3 = cyberdeck (só Netrunner)
+  const partes = atual.classe === 'netrunner' ? [1, 2, 3] : [1, 2]
+  const fundoDa = (n) => (n === 1 ? fundo : fundo2 || fundo)
   const [exportando, setExportando] = useState(null) // 'png' | 'jpg' | null
   const calc = useMemo(() => calcular(atual), [atual])
 
@@ -59,15 +61,16 @@ export default function Ficha() {
         await document.fonts.ready
         await quadro()
         const op = { pixelRatio: 2, backgroundColor: '#0a0b0e', cacheBust: true }
-        // duas imagens no formato de celular, igual às telas do app: 1 = status, 2 = perícias
-        for (const [n, no] of [[1, imagem1.current], [2, imagem2.current]]) {
+        // imagens no formato de celular, igual às telas do app (2, ou 3 com o cyberdeck do Netrunner)
+        for (const n of partes) {
+          const no = imagens.current[n]
           let url
           if (exportando === 'gif') {
             // ficha capturada sem a arte (transparente) e a arte animada embaixo, quadro a quadro
             const frente = await toCanvas(no, { pixelRatio: 1, cacheBust: true })
             const r0 = no.getBoundingClientRect()
             const r1 = no.querySelector('.fh').getBoundingClientRect()
-            const blob = await montarGif(frente, { x: r1.left - r0.left, y: r1.top - r0.top, w: r1.width, h: r1.height }, n === 2 ? (fundo2 || fundo) : fundo)
+            const blob = await montarGif(frente, { x: r1.left - r0.left, y: r1.top - r0.top, w: r1.width, h: r1.height }, fundoDa(n))
             url = URL.createObjectURL(blob)
             setTimeout(() => URL.revokeObjectURL(url), 10000)
           } else {
@@ -174,9 +177,9 @@ export default function Ficha() {
 
       {exportando && (
         <div className="fc-export" aria-hidden="true">
-          {[[1, imagem1], [2, imagem2]].map(([n, ref]) => (
-            <div key={n} ref={ref} className={'fc-export-quadro' + (exportando === 'gif' ? ' gif' : '')}>
-              <Folha f={atual} calc={calc} set={() => {}} exportar={n} fundo={n === 2 ? (fundo2 || fundo) : fundo} semArte={exportando === 'gif'} />
+          {partes.map((n) => (
+            <div key={n} ref={(el) => { imagens.current[n] = el }} className={'fc-export-quadro' + (exportando === 'gif' ? ' gif' : '')}>
+              <Folha f={atual} calc={calc} set={() => {}} exportar={n} total={partes.length} fundo={fundoDa(n)} semArte={exportando === 'gif'} />
             </div>
           ))}
         </div>

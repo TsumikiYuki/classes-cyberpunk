@@ -18,7 +18,7 @@ function Caixa({ rotulo, valor, sub, grande, className = '' }) {
   )
 }
 
-export default function Folha({ f, calc, set, exportar, fundo, fundo2, semArte }) {
+export default function Folha({ f, calc, set, exportar, total = 2, fundo, fundo2, semArte }) {
   // arte por parte: a parte 2 (perícias pra baixo) pode ter outra arte. Mede onde a parte 2 começa.
   const folha = useRef(null)
   const [corte, setCorte] = useState(null)
@@ -68,6 +68,8 @@ export default function Folha({ f, calc, set, exportar, fundo, fundo2, semArte }
   // Exportar em 2 imagens de consulta rápida: 1 = PV, CA e atributos; 2 = perícias e ataques.
   const v1 = !exportar || exportar === 1
   const v2 = !exportar || exportar === 2
+  const v3 = !exportar || exportar === 3 // 3ª imagem: cyberdeck do Netrunner
+  const compacto = exportar >= 2
   const vTudo = !exportar
   const humanidade = calc.humanidadeAtual == null ? '—' : calc.humanidadeAtual
 
@@ -82,8 +84,8 @@ export default function Folha({ f, calc, set, exportar, fundo, fundo2, semArte }
           <i style={{ opacity: (f.fundoEscuro ?? 55) / 100 }} />
         </div>
       )}
-      <header className={'fh-cab' + (exportar === 2 ? ' compacto' : '')}>
-        {exportar === 2 ? null : exportar ? (f.foto && <div className="fc-foto grande tem"><img src={f.foto} alt="" /></div>) : <Foto f={f} set={set} grande />}
+      <header className={'fh-cab' + (compacto ? ' compacto' : '')}>
+        {compacto ? null : exportar ? (f.foto && <div className="fc-foto grande tem"><img src={f.foto} alt="" /></div>) : <Foto f={f} set={set} grande />}
         <div className="fh-id">
           <span className="fh-rot">// net-id · SP-2045-{f.id.slice(0, 6).toUpperCase()}</span>
           <h2>{f.nome || 'Sem nome'}</h2>
@@ -92,8 +94,8 @@ export default function Folha({ f, calc, set, exportar, fundo, fundo2, semArte }
             <Link to={'/' + f.classe}>{classe.titulo}</Link> {f.nivel}
             {f.jogador && <> · <span className="fh-mudo">{f.jogador}</span></>}
           </p>
-          {f.antecedente && exportar !== 2 && <p className="fh-antec">{f.antecedente}</p>}
-          {exportar !== 2 && <div className="fh-tags">
+          {f.antecedente && !compacto && <p className="fh-antec">{f.antecedente}</p>}
+          {!compacto && <div className="fh-tags">
             <span>Humanidade <b>{E('humanidade', humanidade)}</b></span>
             <span>Percepção passiva <b>{E('passiva', 10 + calc.percepcao)}</b></span>
           </div>}
@@ -104,6 +106,9 @@ export default function Folha({ f, calc, set, exportar, fundo, fundo2, semArte }
       {!exportar && (
         <p className="fh-dica">
           Clique em qualquer número pra editar.
+          {f.classe === 'netrunner' && (
+            <> <button type="button" className="fh-link forte" onClick={() => folha.current?.querySelector('.dk')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>↓ ir pro Cyberdeck</button></>
+          )}
           {Object.keys(ed).length > 0 && (
             <> {Object.keys(ed).length} editado(s) à mão (sublinhados).{' '}
               <button type="button" className="fh-link" onClick={() => set({ editados: {} })}>voltar tudo ao automático</button>
@@ -226,7 +231,7 @@ export default function Folha({ f, calc, set, exportar, fundo, fundo2, semArte }
         </>
       )}
 
-      {v2 && f.classe === 'netrunner' && <Deck f={f} set={set} calc={calc} exportar={exportar} />}
+      {v3 && f.classe === 'netrunner' && <Deck f={f} set={set} calc={calc} exportar={exportar} />}
 
       {vTudo && <>
       <Cromo f={f} set={set} calc={calc} exportar={exportar} />
@@ -258,7 +263,7 @@ export default function Folha({ f, calc, set, exportar, fundo, fundo2, semArte }
       {exportar && (
         <footer className="fh-rodape">
           <span>CYBERPUNK RED → D&amp;D 5e</span>
-          <span>São Paulo · 2045 · {exportar}/2</span>
+          <span>São Paulo · 2045 · {exportar}/{total}</span>
         </footer>
       )}
 
