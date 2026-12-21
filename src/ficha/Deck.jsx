@@ -92,57 +92,103 @@ export default function Deck({ f, set, calc, exportar }) {
   const grupos = [...new Set(todos.map((p) => p.grupo))]
   const lista = todos.filter((p) => (!aba || p.grupo === aba) && (!filtro || norm(p.nome + ' ' + p.efeito + ' ' + p.grupo).includes(norm(filtro))))
 
-  return (
-    <section className="dk">
-      <div className="fh-sec">Cyberdeck <small className="ex-conta">netrunner</small></div>
+  // programas na ficha, separados pelo tipo (Rede, Rua, Sem Fio, Elite) + os hacks próprios
+  const porGrupo = grupos.map((g) => [g, meus.filter((p) => p.grupo === g)]).filter(([, l]) => l.length)
+  const rotulo = (g) => g.replace(/^Programas (de )?/, '')
+  const segmentos = Math.max(ramMax, 1)
 
-      <div className="dk-painel">
-        <div className="dk-medidor">
-          <small>RAM</small>
-          <div className="dk-ram">
-            {!exportar && <button type="button" onClick={() => mudar({ ram: Math.max(0, ram - 1) })} aria-label="Gastar 1 RAM">−</button>}
-            <b>{ram}<i>/{ramMax}</i></b>
-            {!exportar && <button type="button" onClick={() => mudar({ ram: Math.min(ramMax, ram + 1) })} aria-label="Recuperar 1 RAM">+</button>}
-          </div>
-          <span className="dk-barra"><i style={{ width: `${(ram / ramMax) * 100}%` }} /></span>
-        </div>
-        <div className="dk-medidor">
-          <small>PV do deck</small>
-          <div className="dk-ram">
-            {!exportar && <button type="button" onClick={() => mudar({ pv: Math.max(0, pv - 1) })} aria-label="Deck perde 1 PV">−</button>}
-            <b>{pv}<i>/{pvMax}</i></b>
-            {!exportar && <button type="button" onClick={() => mudar({ pv: Math.min(pvMax, pv + 1) })} aria-label="Deck recupera 1 PV">+</button>}
-          </div>
-          <span className="dk-barra pv"><i style={{ width: `${(pv / pvMax) * 100}%` }} /></span>
-        </div>
-        <div className={'dk-medidor calor n' + (faixa ? CALOR.indexOf(faixa) : -1)}>
-          <small>Calor neural</small>
-          <div className="dk-ram">
-            {!exportar && <button type="button" onClick={() => mudar({ calor: Math.max(0, dk.calor - 1) })} aria-label="Baixar Calor">−</button>}
-            <b>{dk.calor}</b>
-            {!exportar && <button type="button" onClick={() => mudar({ calor: dk.calor + 1 })} aria-label="Subir Calor">+</button>}
-          </div>
-          <span className="dk-faixa" title={faixa?.[2]}>{faixa ? faixa[1] : 'Frio'}</span>
-        </div>
-        <div className="dk-nums">
-          <span>CD <b>{cd}</b></span>
-          <span>Ataque <b>{sinal(ataque)}</b></span>
-          <span>Ações de Rede <b>{acoes}</b></span>
+  const Medidor = ({ titulo, valor, max, menos, mais, children, classe }) => (
+    <div className={'dk-med ' + (classe || '')}>
+      <div className="dk-med-topo">
+        <small>{titulo}</small>
+        <div className="dk-med-num">
+          {!exportar && <button type="button" onClick={menos} aria-label={`${titulo} −1`}>−</button>}
+          <b>{valor}{max != null && <i>/{max}</i>}</b>
+          {!exportar && <button type="button" onClick={mais} aria-label={`${titulo} +1`}>+</button>}
         </div>
       </div>
+      {children}
+    </div>
+  )
 
-      {faixa && faixa[0] >= 4 && <p className="dk-alerta">{faixa[1]}: {faixa[2]}</p>}
-
+  // funções (não componentes), pra o campo não perder o foco a cada letra
+  const card = (p, meu) => (
+    <div className={'dk-card' + (meu ? ' meu' : '') + (meu && !exportar ? ' editando' : '')}>
+      <div className="dk-card-ram" title="Custo em RAM"><b>{p.ram === '' ? '?' : p.ram}</b><small>RAM</small></div>
+      <div className="dk-card-corpo">
+        {meu && !exportar ? (
+          <>
+            <div className="dk-card-cab">
+              <input className="ex-in dk-in-nome" placeholder="Nome do hack" value={p.nome} onChange={(e) => mudarMeu(p.id, 'nome', e.target.value)} />
+              <input className="ex-in dk-ram-in" type="number" min="0" aria-label="RAM" value={p.ram ?? ''} onChange={(e) => mudarMeu(p.id, 'ram', e.target.value === '' ? '' : Number(e.target.value))} />
+              <button type="button" className="ex-x" onClick={() => mudar({ meus: dk.meus.filter((x) => x.id !== p.id) })} aria-label="Remover">×</button>
+            </div>
+            <textarea className="ex-in" rows={2} placeholder="O que ele faz" value={p.efeito} onChange={(e) => mudarMeu(p.id, 'efeito', e.target.value)} />
+          </>
+        ) : (
+          <>
+            <div className="dk-card-cab">
+              <b>{p.nome || 'Hack sem nome'}</b>
+              {(meu ? ['meu'] : p.tipos.filter((t) => t !== rotulo(p.grupo))).map((t) => <i key={t}>{t}</i>)}
+            </div>
+            {p.efeito && <p>{p.efeito}</p>}
+          </>
+        )}
+      </div>
       {!exportar && (
-        <div className="dk-botoes">
-          <button type="button" onClick={() => descanso(false)}>Descanso curto</button>
-          <button type="button" onClick={() => descanso(true)}>Descanso longo</button>
-          {aviso && <span className="dk-aviso">{aviso}</span>}
+        <div className="dk-card-acoes">
+          <button type="button" className="rodar" onClick={() => rodar({ nome: p.nome || 'Hack', ram: Number(p.ram) || 0 })} title="Rodar (gasta RAM ou faz Overclock)">▶</button>
+          {Number(p.ram) === 0 && <button type="button" onClick={() => overclock0(p)} title="Overclock: +1 de Calor">⚡</button>}
         </div>
       )}
+    </div>
+  )
+
+  return (
+    <section className={'dk' + (exportar ? ' dk-export' : '')}>
+      <div className="fh-sec">Cyberdeck</div>
+
+      <div className="dk-console">
+        <div className="dk-console-cab">
+          <span>// deck@{(f.nome || 'netrunner').toLowerCase().replace(/\s+/g, '-')}</span>
+          <span className="dk-stats">
+            <span>CD <b>{cd}</b></span>
+            <span>Ataque <b>{sinal(ataque)}</b></span>
+            <span>Ações <b>{acoes}</b></span>
+          </span>
+        </div>
+
+        <div className="dk-medidores">
+          <Medidor titulo="RAM" valor={ram} max={ramMax} menos={() => mudar({ ram: Math.max(0, ram - 1) })} mais={() => mudar({ ram: Math.min(ramMax, ram + 1) })}>
+            <div className="dk-chips">
+              {Array.from({ length: segmentos }, (_, i) => <span key={i} className={i < ram ? 'on' : ''} />)}
+            </div>
+          </Medidor>
+          <Medidor titulo="PV do deck" classe="pv" valor={pv} max={pvMax} menos={() => mudar({ pv: Math.max(0, pv - 1) })} mais={() => mudar({ pv: Math.min(pvMax, pv + 1) })}>
+            <div className="dk-barra"><i style={{ width: `${(pv / pvMax) * 100}%` }} /></div>
+          </Medidor>
+          <Medidor titulo="Calor neural" classe={'calor n' + (faixa ? CALOR.indexOf(faixa) : -1)} valor={dk.calor} menos={() => mudar({ calor: Math.max(0, dk.calor - 1) })} mais={() => mudar({ calor: dk.calor + 1 })}>
+            <div className="dk-termo">
+              {CALOR.map(([min, nome], i) => <span key={min} className={dk.calor >= min ? 'on f' + i : ''} title={nome} />)}
+            </div>
+            <span className="dk-faixa">{faixa ? faixa[1] : 'Frio'}</span>
+          </Medidor>
+        </div>
+
+        {faixa && faixa[0] >= 4 && <p className="dk-alerta"><b>{faixa[1]}.</b> {faixa[2]}</p>}
+
+        {!exportar && (
+          <div className="dk-botoes">
+            <button type="button" onClick={() => descanso(false)}>☾ Descanso curto</button>
+            <button type="button" onClick={() => descanso(true)}>☀ Descanso longo</button>
+            {aviso && <span className="dk-aviso">&gt; {aviso}</span>}
+          </div>
+        )}
+      </div>
 
       <div className="dk-sub">
-        Programas conhecidos <small className={'ex-conta' + (conhecidosMax && qtd > conhecidosMax ? ' demais' : '')}>{qtd}/{conhecidosMax || '—'}</small>
+        <span>Programas</span>
+        <small className={'ex-conta' + (conhecidosMax && qtd > conhecidosMax ? ' demais' : '')}>{qtd}/{conhecidosMax || '—'} conhecidos</small>
         {!exportar && <button type="button" className="ex-tag mais" onClick={() => setAberto((a) => !a)}>{aberto ? 'fechar lista' : '+ adicionar programa'}</button>}
       </div>
 
@@ -170,59 +216,31 @@ export default function Deck({ f, set, calc, exportar }) {
         </div>
       )}
 
-      <div className="dk-progs">
-        {!meus.length && !dk.meus.length && <p className="ex-vazio">Nenhum programa ainda.</p>}
-        {meus.map((p) => (
-          <div key={p.id} className="dk-prog">
-            <div className="dk-prog-cab">
-              <b>{p.nome}</b>
-              <span className="dk-tipos">{p.tipos.map((t) => <i key={t}>{t}</i>)}</span>
-              <em>{p.ram} RAM</em>
-            </div>
-            <p>{p.efeito}</p>
-            {!exportar && (
-              <div className="dk-prog-acoes">
-                <button type="button" onClick={() => rodar(p)}>Rodar</button>
-                {p.ram === 0 && <button type="button" onClick={() => overclock0(p)}>Overclock</button>}
-              </div>
-            )}
-          </div>
-        ))}
-        {dk.meus.map((p) => (
-          <div key={p.id} className="dk-prog meu">
-            {exportar ? (
-              <>
-                <div className="dk-prog-cab"><b>{p.nome || 'Hack sem nome'}</b><span className="dk-tipos"><i>meu</i></span><em>{p.ram || 0} RAM</em></div>
-                {p.efeito && <p>{p.efeito}</p>}
-              </>
-            ) : (
-              <>
-                <div className="dk-prog-cab">
-                  <input className="ex-in" placeholder="Nome do hack" value={p.nome} onChange={(e) => mudarMeu(p.id, 'nome', e.target.value)} />
-                  <input className="ex-in dk-ram-in" type="number" min="0" placeholder="RAM" value={p.ram ?? ''} onChange={(e) => mudarMeu(p.id, 'ram', e.target.value === '' ? '' : Number(e.target.value))} />
-                  <button type="button" className="ex-x" onClick={() => mudar({ meus: dk.meus.filter((x) => x.id !== p.id) })} aria-label="Remover">×</button>
-                </div>
-                <textarea className="ex-in" rows={2} placeholder="O que ele faz" value={p.efeito} onChange={(e) => mudarMeu(p.id, 'efeito', e.target.value)} />
-                <div className="dk-prog-acoes">
-                  <button type="button" onClick={() => rodar({ nome: p.nome || 'Hack', ram: Number(p.ram) || 0 })}>Rodar</button>
-                </div>
-              </>
-            )}
-          </div>
-        ))}
-        {!exportar && <button type="button" className="ex-add" onClick={() => mudar({ meus: [...dk.meus, { id: novoId(), nome: '', ram: 1, efeito: '' }] })}>+ hack próprio (combinado com a mestra)</button>}
-      </div>
+      {!meus.length && !dk.meus.length && <p className="ex-vazio">Nenhum programa ainda. Clique em “+ adicionar programa”.</p>}
+      {porGrupo.map(([g, l]) => (
+        <div key={g} className="dk-grupo">
+          <div className="dk-grupo-cab">{rotulo(g)}</div>
+          <div className="dk-cards">{l.map((p) => <div key={p.id} className="dk-card-w">{card(p)}</div>)}</div>
+        </div>
+      ))}
+      {(dk.meus.length > 0 || !exportar) && (
+        <div className="dk-grupo">
+          <div className="dk-grupo-cab">Hacks próprios</div>
+          <div className="dk-cards">{dk.meus.map((p) => <div key={p.id} className="dk-card-w">{card(p, true)}</div>)}</div>
+          {!exportar && <button type="button" className="ex-add" onClick={() => mudar({ meus: [...dk.meus, { id: novoId(), nome: '', ram: 1, efeito: '' }] })}>+ hack próprio (combinado com a mestra)</button>}
+        </div>
+      )}
 
       {(!exportar || dk.notas) && (
-        <>
-          <div className="dk-sub">Anotações de run</div>
+        <div className="dk-terminal">
+          <div className="dk-grupo-cab">Anotações de run</div>
           {exportar ? <p className="dk-notas-ler">{dk.notas}</p> : (
             <textarea
-              className="ex-in dk-notas" rows={4} value={dk.notas} onChange={(e) => mudar({ notas: e.target.value })}
-              placeholder="Senhas, arquiteturas invadidas, portas dos fundos, ICE que encontrou, arquivos roubados…"
+              className="dk-notas" rows={4} value={dk.notas} onChange={(e) => mudar({ notas: e.target.value })}
+              placeholder="> senhas, arquiteturas invadidas, portas dos fundos, ICE que encontrou, arquivos roubados…"
             />
           )}
-        </>
+        </div>
       )}
     </section>
   )
