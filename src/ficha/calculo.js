@@ -22,6 +22,7 @@ export function fichaNova(dados = {}) {
     armas: ['pistola-p'],
     bonusIniciativa: 0, ajustePV: 0, pvMaxManual: null, pvAtual: null, humanidadePerdida: 0,
     notas: '', editados: {}, subclasse: '',
+    deck: { ram: null, pv: null, calor: 0, programas: [], meus: [], notas: '' },
     cromo: [], eb: 0, inventario: [], municao: {}, contatos: [],
     condicoes: [], exaustao: 0, morte: { ok: 0, falha: 0 },
     ...dados,
@@ -175,7 +176,9 @@ export function calcular(f) {
   const pericias = PERICIAS.map((p) => {
     const tem = !!fontes[p.id]
     const esp = tem && f.especialistas.includes(p.id)
-    return { ...p, prof: tem, esp, fontes: fontes[p.id] || [], valor: m[p.atr] + (esp ? 2 * prof : tem ? prof : 0) }
+    // Interface do Netrunner: Hacking ganha metade do nível (pra cima) além da proficiência
+    const iface = p.id === 'hacking' && f.classe === 'netrunner' ? Math.ceil(nivel / 2) : 0
+    return { ...p, prof: tem, esp, fontes: fontes[p.id] || [], valor: m[p.atr] + (esp ? 2 * prof : tem ? prof : 0) + iface, iface }
   })
   if (!transferir && f.periciasClasse.length < c.pericias.qtd) avisos.push(`Faltam ${c.pericias.qtd - f.periciasClasse.length} perícia(s) da classe.`)
   if (!transferir && r.pericias && !r.pericias.opcional && f.periciasRaca.length < r.pericias.qtd)

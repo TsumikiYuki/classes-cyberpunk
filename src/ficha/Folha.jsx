@@ -5,6 +5,7 @@ import { ATRIBUTOS, sinal } from '../data/ficha.js'
 import { Foto } from './Montar.jsx'
 import Info from './Info.jsx'
 import Editavel from './Editavel.jsx'
+import Deck from './Deck.jsx'
 import { Condicoes, Municao, Cromo, Grana, Contatos } from './Extras.jsx'
 
 function Caixa({ rotulo, valor, sub, grande, className = '' }) {
@@ -224,6 +225,8 @@ export default function Folha({ f, calc, set, exportar, fundo, fundo2, semArte }
           </div>
         </>
       )}
+
+      {v2 && f.classe === 'netrunner' && <Deck f={f} set={set} calc={calc} exportar={exportar} />}
 
       {vTudo && <>
       <Cromo f={f} set={set} calc={calc} exportar={exportar} />
